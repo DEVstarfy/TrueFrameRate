@@ -190,5 +190,26 @@ object FpsDetector {
         else -> null
     }
 
+    /**
+     * Comprueba si los FPS medidos del vídeo coinciden con los Hz activos de la TV
+     * (por familia: 24↔23.976/24, 25↔25/50, 30↔29.97/30, 50↔50, 60↔59.94/60).
+     */
+    fun isFpsMatchingTv(videoFps: Double, tvHz: Double?): OsdMatch {
+        if (tvHz == null || tvHz <= 0.0) return OsdMatch.NEUTRAL
+        val family = classifyFamily(videoFps) ?: return if (kotlin.math.abs(videoFps - tvHz) <= 0.15) {
+            OsdMatch.MATCH
+        } else {
+            OsdMatch.MISMATCH
+        }
+        val matches = when (family) {
+            FpsFamily.F24 -> tvHz in 23.85..24.15
+            FpsFamily.F25 -> tvHz in 24.85..25.15 || tvHz in 49.85..50.15
+            FpsFamily.F30 -> tvHz in 29.8..30.15
+            FpsFamily.F50 -> tvHz in 49.85..50.15
+            FpsFamily.F60 -> tvHz in 59.8..60.15
+        }
+        return if (matches) OsdMatch.MATCH else OsdMatch.MISMATCH
+    }
+
     private val whitespaceRegex = Regex("""\s+""")
 }

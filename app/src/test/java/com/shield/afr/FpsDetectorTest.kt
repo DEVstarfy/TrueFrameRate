@@ -76,4 +76,17 @@ averageFPS = 24.096
         assertEquals(FpsFamily.F60, FpsDetector.classifyFamily(62.0))
         assertNull(FpsDetector.classifyFamily(15.0))
     }
+
+    @Test
+    fun checksVideoFpsMatchesTvHz() {
+        assertEquals(com.shield.afr.core.OsdMatch.MATCH, FpsDetector.isFpsMatchingTv(23.895, 23.976025))
+        assertEquals(com.shield.afr.core.OsdMatch.MATCH, FpsDetector.isFpsMatchingTv(24.058, 24.0))
+        assertEquals(com.shield.afr.core.OsdMatch.MISMATCH, FpsDetector.isFpsMatchingTv(23.895, 59.94006))
+        assertEquals(com.shield.afr.core.OsdMatch.MATCH, FpsDetector.isFpsMatchingTv(25.0, 50.0))
+        assertEquals(com.shield.afr.core.OsdMatch.MISMATCH, FpsDetector.isFpsMatchingTv(25.0, 23.976025))
+        assertEquals(com.shield.afr.core.OsdMatch.MATCH, FpsDetector.isFpsMatchingTv(29.97, 29.97003))
+        assertEquals(com.shield.afr.core.OsdMatch.MISMATCH, FpsDetector.isFpsMatchingTv(29.97, 59.94006))
+        assertEquals(com.shield.afr.core.OsdMatch.MATCH, FpsDetector.isFpsMatchingTv(59.94, 59.94006))
+        assertEquals(com.shield.afr.core.OsdMatch.NEUTRAL, FpsDetector.isFpsMatchingTv(23.976, null))
+    }
 }

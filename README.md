@@ -64,6 +64,7 @@ Unlike older refresh-rate switchers, ShieldAFR does **not** use `AccessibilitySe
 
 - **Floating FPS & TV Hz OSD Banner**
   - Minimal non-focusable bottom pill showing **both** the video's measured FPS and your TV's live HDMI refresh rate (e.g., `Video 23.895 fps · TV 59.940 → 23.976 Hz · latency`).
+  - Displays a **green checkmark (`✓`)** badge and subtle green border when the video FPS matches the TV's refresh rate, or a **red cross (`✕`)** badge and subtle red border when they do not match (using `FpsDetector.isFpsMatchingTv`).
   - Also works when AFR or a specific app is **OFF** (read-only informational mode) as long as the `OSD` toggle is on.
 
 - **Two-Tier Leanback TV UI (English & Spanish)**
@@ -119,7 +120,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Project Status
 
 - **Current version:** `1.0.0` (`versionCode = 1`).
-- No GitHub release has been published yet.
+- Released as `v1.0.0` on GitHub Releases.
 
 ---
 

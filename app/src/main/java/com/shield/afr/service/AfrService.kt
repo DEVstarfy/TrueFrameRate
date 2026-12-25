@@ -19,6 +19,7 @@ import com.shield.afr.core.DisplaySnapshot
 import com.shield.afr.core.FpsDetector
 import com.shield.afr.core.FpsToastOverlay
 import com.shield.afr.core.ModeSwitcher
+import com.shield.afr.core.OsdMatch
 import com.shield.afr.core.PlaybackMonitor
 import com.shield.afr.data.AdbState
 import com.shield.afr.data.AfrSnapshot
@@ -540,7 +541,8 @@ class AfrService : Service() {
             val tvHz = displaySnapshot?.activeMode?.let { formatFps(it.fps) } ?: "—"
             showOsdIfEnabled(
                 c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                c.getString(R.string.osd_tv_no_switch_fmt, tvHz, sample.method.label)
+                c.getString(R.string.osd_tv_no_switch_fmt, tvHz, sample.method.label),
+                match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
             )
             lockedSessionKey = session.sessionKey
             lockedPackage = session.packageName
@@ -557,7 +559,8 @@ class AfrService : Service() {
             LogStore.warn("No hay modo HDMI para ${formatFps(targetFps)} Hz en resolución actual")
             showOsdIfEnabled(
                 c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                c.getString(R.string.osd_tv_no_mode_fmt, tvHzNow, formatFps(targetFps), sample.method.label)
+                c.getString(R.string.osd_tv_no_mode_fmt, tvHzNow, formatFps(targetFps), sample.method.label),
+                match = FpsDetector.isFpsMatchingTv(sample.fps, currentActive?.fps)
             )
             return
         }
@@ -567,7 +570,8 @@ class AfrService : Service() {
             LogStore.ok("Already optimal ${targetMode.formatShort()} ($modeReason)")
             showOsdIfEnabled(
                 c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                c.getString(R.string.osd_tv_same_fmt, tvHzNow, sample.method.label)
+                c.getString(R.string.osd_tv_same_fmt, tvHzNow, sample.method.label),
+                match = OsdMatch.MATCH
             )
             lockedSessionKey = session.sessionKey
             lockedPackage = session.packageName
@@ -582,7 +586,8 @@ class AfrService : Service() {
         showOsdIfEnabled(
             c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
             c.getString(R.string.osd_tv_arrow_fmt, tvHzNow, formatFps(targetMode.fps), sample.method.label),
-            durationMs = 5_500L
+            durationMs = 5_500L,
+            match = FpsDetector.isFpsMatchingTv(sample.fps, currentActive?.fps)
         )
 
         when (rule.switchMode) {
@@ -643,7 +648,8 @@ class AfrService : Service() {
                     showOsdIfEnabled(
                         c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
                         c.getString(R.string.osd_tv_same_fmt, actualTvHz, sample.method.label),
-                        durationMs = 4_500L
+                        durationMs = 4_500L,
+                        match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
                     )
                     updateNotification(c.getString(R.string.notif_reopened_fmt, rule.displayName, formatFps(targetMode.fps)))
                 } else {
@@ -704,7 +710,8 @@ class AfrService : Service() {
                     showOsdIfEnabled(
                         c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
                         c.getString(R.string.osd_tv_same_fmt, actualTvHz, sample.method.label),
-                        durationMs = 4_500L
+                        durationMs = 4_500L,
+                        match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
                     )
                     updateNotification("${rule.displayName} · ${formatFps(targetMode.fps)} Hz (${sample.method.label})")
                 } else {
@@ -804,7 +811,8 @@ class AfrService : Service() {
         showOsdIfEnabled(
             c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
             c.getString(R.string.osd_tv_tag_fmt, tvHz, tag, sample.method.label),
-            durationMs = 5_000L
+            durationMs = 5_000L,
+            match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
         )
     }
 
@@ -817,9 +825,14 @@ class AfrService : Service() {
         lastOsdFailedKey = null
     }
 
-    private fun showOsdIfEnabled(fpsText: String, detailText: String, durationMs: Long = 5_000L) {
+    private fun showOsdIfEnabled(
+        fpsText: String,
+        detailText: String,
+        durationMs: Long = 5_000L,
+        match: OsdMatch = OsdMatch.NEUTRAL
+    ) {
         if (!ShieldAfrApp.instance.prefs.showFpsToast) return
-        fpsToast.show(fpsText, detailText, durationMs)
+        fpsToast.show(fpsText, detailText, durationMs, match)
     }
 
     private fun resolveAppLabel(pkg: String): String {

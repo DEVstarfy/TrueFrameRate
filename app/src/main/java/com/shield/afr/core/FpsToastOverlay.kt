@@ -16,10 +16,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.shield.afr.data.LogStore
 
+enum class OsdMatch {
+    NEUTRAL,
+    MATCH,
+    MISMATCH
+}
+
 /**
- * Cartel flotante minimalista (OSD) en la parte inferior de la pantalla
- * para mostrar los FPS detectados al iniciar un vídeo.
- * No roba foco ni bloquea toques/D-pad, e independiente del overlay de preferredDisplayModeId.
+ * Floating minimalist bottom OSD pill showing video FPS and live TV Hz.
+ * Green checkmark (✓) when matching, red cross (✕) when mismatched.
  */
 class FpsToastOverlay(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -31,14 +36,15 @@ class FpsToastOverlay(private val context: Context) {
     fun show(
         fpsText: String,
         detailText: String,
-        durationMs: Long = 5_000L
+        durationMs: Long = 5_000L,
+        match: OsdMatch = OsdMatch.NEUTRAL
     ) {
         if (!Settings.canDrawOverlays(context)) return
 
         mainHandler.post {
             dismissImmediate()
             try {
-                val container = buildToastView(fpsText, detailText).apply {
+                val container = buildToastView(fpsText, detailText, match).apply {
                     alpha = 0f
                     translationY = dp(10f)
                 }
@@ -71,7 +77,7 @@ class FpsToastOverlay(private val context: Context) {
                 dismissRunnable = runnable
                 mainHandler.postDelayed(runnable, durationMs)
             } catch (e: Exception) {
-                LogStore.warn("No se pudo mostrar cartel FPS: ${e.message}")
+                LogStore.warn("Failed to show FPS OSD: ${e.message}")
                 activeView = null
             }
         }
@@ -110,25 +116,34 @@ class FpsToastOverlay(private val context: Context) {
         try {
             windowManager.removeViewImmediate(view)
         } catch (_: Exception) {
-            // Ya retirada
         }
     }
 
-    private fun buildToastView(fpsText: String, detailText: String): View {
+    private fun buildToastView(fpsText: String, detailText: String, match: OsdMatch): View {
+        val borderColor = when (match) {
+            OsdMatch.MATCH -> "#36503B"
+            OsdMatch.MISMATCH -> "#5E342E"
+            OsdMatch.NEUTRAL -> "#3D3B35"
+        }
+
         val bg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(999f)
             setColor(Color.parseColor("#E61C1B19"))
-            setStroke(dp(1f).toInt().coerceAtLeast(1), Color.parseColor("#3D3B35"))
+            setStroke(dp(1f).toInt().coerceAtLeast(1), Color.parseColor(borderColor))
         }
 
-        val dot = View(context).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#D97757"))
-            }
-            layoutParams = LinearLayout.LayoutParams(dp(8f).toInt(), dp(8f).toInt()).apply {
-                marginEnd = dp(10f).toInt()
+        val indicator: View = when (match) {
+            OsdMatch.MATCH -> buildGlyphBadge("✓", "#84B08A", "#1B261D")
+            OsdMatch.MISMATCH -> buildGlyphBadge("✕", "#D07062", "#2A1B19")
+            OsdMatch.NEUTRAL -> View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor("#D97757"))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(8f).toInt(), dp(8f).toInt()).apply {
+                    marginEnd = dp(10f).toInt()
+                }
             }
         }
 
@@ -158,15 +173,33 @@ class FpsToastOverlay(private val context: Context) {
             background = bg
             elevation = dp(10f)
             setPadding(
-                dp(18f).toInt(),
-                dp(10f).toInt(),
+                dp(14f).toInt(),
+                dp(9f).toInt(),
                 dp(20f).toInt(),
-                dp(10f).toInt()
+                dp(9f).toInt()
             )
-            addView(dot)
+            addView(indicator)
             addView(txtFps)
             addView(sep)
             addView(txtDetail)
+        }
+    }
+
+    private fun buildGlyphBadge(symbol: String, fgHex: String, bgHex: String): TextView {
+        val size = dp(20f).toInt()
+        return TextView(context).apply {
+            text = symbol
+            setTextColor(Color.parseColor(fgHex))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor(bgHex))
+            }
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                marginEnd = dp(10f).toInt()
+            }
         }
     }
 
