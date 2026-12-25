@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="7dp"
+    android:background="@drawable/bg_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingEnd="10dp">
+
+        <TextView
+            android:id="@+id/txtItemName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="Disney+"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/txtItemPkg"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:text="com.disney.disneyplus"
+            android:textColor="@color/text_muted"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnToggleEnabled"
+        android:layout_width="68dp"
+        android:layout_height="34dp"
+        android:background="@drawable/bg_chip_ok"
+        android:focusable="true"
+        android:fontFamily="sans-serif-medium"
+        android:padding="0dp"
+        android:text="ON"
+        android:textAllCaps="false"
+        android:textColor="@color/status_ok"
+        android:textSize="11sp" />
+
+    <!-- Simple mode: 1 human-friendly preset button + optional Hz selector when Fixed is active -->
+    <LinearLayout
+        android:id="@+id/groupSimpleChips"
+        android:layout_width="210dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSimpleStrategy"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip_active"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="@string/strategy_fixed_reopen"
+            android:textAllCaps="false"
+            android:textColor="@color/accent_terracotta"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnSimpleFixedHz"
+            android:layout_width="76dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_chip_active"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="23.976 Hz"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Expert mode: granular family + startup + switchMode chips -->
+    <LinearLayout
+        android:id="@+id/groupExpertChips"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/btnPref24"
+            android:layout_width="58dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:padding="0dp"
+            android:text="23.976"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnPref25"
+            android:layout_width="48dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:padding="0dp"
+            android:text="25"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnPref30"
+            android:layout_width="56dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:padding="0dp"
+            android:text="29.97"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnPref60"
+            android:layout_width="56dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:padding="0dp"
+            android:text="59.94"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnFixedOpen"
+            android:layout_width="68dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:padding="0dp"
+            android:text="@string/chip_auto"
+            android:textAllCaps="false"
+            android:textColor="@color/text_secondary"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnSwitchMode"
+            android:layout_width="76dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:padding="0dp"
+            android:text="@string/switch_mode_direct"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp" />
+    </LinearLayout>
+</LinearLayout>

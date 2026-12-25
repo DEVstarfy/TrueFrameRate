@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Claude-inspired warm dark editorial palette -->
+    <color name="bg_canvas">#141413</color>
+    <color name="bg_surface">#1C1B19</color>
+    <color name="bg_surface_alt">#23221F</color>
+    <color name="bg_surface_focus">#282622</color>
+    <color name="bg_log">#171614</color>
+
+    <color name="border_subtle">#2E2D29</color>
+    <color name="border_strong">#42403A</color>
+    <color name="accent_terracotta">#D97757</color>
+    <color name="accent_terracotta_soft">#2E201B</color>
+    <color name="accent_terracotta_border">#7A4634</color>
+
+    <color name="text_primary">#F4F1EA</color>
+    <color name="text_secondary">#B5AFA4</color>
+    <color name="text_muted">#7A756C</color>
+
+    <color name="status_ok">#84B08A</color>
+    <color name="status_ok_bg">#1B261D</color>
+    <color name="status_ok_border">#36503B</color>
+
+    <color name="status_warn">#DDA962</color>
+    <color name="status_warn_bg">#292116</color>
+    <color name="status_warn_border">#5C472A</color>
+
+    <color name="status_err">#D07062</color>
+    <color name="status_err_bg">#2A1B19</color>
+    <color name="status_err_border">#5E342E</color>
+
+    <color name="transparent">#00000000</color>
+</resources>

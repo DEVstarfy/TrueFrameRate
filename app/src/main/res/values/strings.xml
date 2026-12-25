@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShieldAFR</string>
+    <string name="subtitle_simple">Automatic refresh rate matching</string>
+
+    <!-- Header & modes -->
+    <string name="btn_expert_mode">Expert mode</string>
+    <string name="btn_simple_mode">Simple mode</string>
+    <string name="pill_simple_ready">●  Ready</string>
+    <string name="pill_simple_auth">●  Authorize TV</string>
+    <string name="pill_simple_connecting">●  Connecting…</string>
+    <string name="pill_simple_offline">●  Offline</string>
+    <string name="pill_adb_fmt">ADB · %1$s</string>
+    <string name="pill_overlay_ready">Overlay · Ready</string>
+    <string name="pill_overlay_missing">Overlay · No permission</string>
+    <string name="pill_overlay_mode_fmt">Overlay · #%1$d</string>
+
+    <!-- ADB States -->
+    <string name="adb_disconnected">Disconnected</string>
+    <string name="adb_connecting">Connecting…</string>
+    <string name="adb_waiting_auth">Waiting for approval</string>
+    <string name="adb_connected">Connected</string>
+    <string name="adb_error">Error</string>
+
+    <!-- Conflict -->
+    <string name="conflict_banner">Notice: mobi.bytearray.refreshrate (Accessibility) is active. Disable it if you see conflicting HDMI switches.</string>
+
+    <!-- Simple mode -->
+    <string name="simple_title_ready">All set</string>
+    <string name="simple_title_auth">Approve permission on TV</string>
+    <string name="simple_title_error">Could not connect</string>
+    <string name="simple_title_paused">AFR paused</string>
+    <string name="simple_title_playing_fmt">%1$s playing</string>
+    <string name="simple_title_app_ready_fmt">%1$s ready</string>
+
+    <string name="simple_desc_ready">Your TV automatically matches the frame rate of every movie or show.</string>
+    <string name="simple_desc_auth">Select \"Always allow\" on the USB debugging prompt to finish setup.</string>
+    <string name="simple_desc_error">Make sure Network Debugging is enabled in your Shield settings.</string>
+    <string name="simple_desc_paused">Your TV will stay on its current Hz, while still showing video fps when the banner is on.</string>
+
+    <string name="label_video_now">CURRENT VIDEO</string>
+    <string name="label_tv_now">YOUR TV NOW</string>
+    <string name="simple_last_none">Last video: none yet in this session</string>
+    <string name="simple_last_fmt">Last video: %1$s · %2$s fps%3$s</string>
+    <string name="simple_last_arrow_fmt"> → TV %1$s Hz</string>
+    <string name="simple_last_no_change"> (no switch)</string>
+
+    <!-- Controls & sections -->
+    <string name="section_playback">PLAYBACK &amp; HDMI OUTPUT</string>
+    <string name="section_controls">CONTROLS</string>
+    <string name="section_delays">TIMING</string>
+    <string name="section_logs">RECENT EVENTS</string>
+    <string name="btn_master_on">AFR Active</string>
+    <string name="btn_master_off">AFR Paused</string>
+    <string name="btn_osd_on">OSD: ON</string>
+    <string name="btn_osd_off">OSD: OFF</string>
+    <string name="btn_test">Test 23.976 Hz (5 s)</string>
+    <string name="btn_test_running">Testing 23.976 Hz…</string>
+    <string name="btn_apps">Apps</string>
+    <string name="btn_reconnect">Reconnect</string>
+    <string name="btn_clear_log">Clear</string>
+    <string name="btn_back">←  Back</string>
+
+    <!-- Expert telemetry -->
+    <string name="app_waiting">Standby</string>
+    <string name="label_active_hdmi">Active HDMI mode</string>
+    <string name="label_session_lock">Session lock</string>
+    <string name="lock_free">Free</string>
+    <string name="lock_active">Locked (hysteresis)</string>
+    <string name="lock_test">Test 5 s</string>
+    <string name="label_fps_measured">Measured FPS</string>
+    <string name="label_fps_family_fmt">family %1$s · measured FPS</string>
+    <string name="pill_method_fmt">method: %1$s</string>
+    <string name="label_switch_delay">Before switching</string>
+    <string name="label_exit_delay">On exit</string>
+    <string name="label_initial_fps">INITIAL FPS</string>
+    <string name="last_detection_none">No reading yet in this session</string>
+    <string name="adb_hint_default">No root · No Accessibility · Built-in local ADB client (127.0.0.1:5555)</string>
+    <string name="adb_hint_auth">Select \"Always allow\" on the USB debugging dialog shown on screen.</string>
+    <string name="adb_hint_error_fmt">Local ADB error: %1$s</string>
+    <string name="adb_hint_connected">Connected to 127.0.0.1:5555 · No root · No Accessibility · Auto-start enabled</string>
+    <string name="logs_empty">No events recorded yet.</string>
+
+    <!-- Apps screen -->
+    <string name="apps_title">Apps</string>
+    <string name="apps_summary_simple_fmt">%1$d active  ·  Choose which apps match your TV refresh rate</string>
+    <string name="apps_summary_expert_fmt">%1$d active · %2$d excluded  ·  Press OK on each cell to adjust</string>
+    <string name="col_app">APP</string>
+    <string name="col_state">STATE</string>
+    <string name="col_behavior">BEHAVIOR</string>
+    <string name="col_afr">AFR</string>
+    <string name="col_fam_24">FAM 24</string>
+    <string name="col_fam_25">FAM 25</string>
+    <string name="col_fam_30">FAM 30</string>
+    <string name="col_fam_60">FAM 60</string>
+    <string name="col_on_open">ON OPEN</string>
+    <string name="col_mode">MODE</string>
+    <string name="chip_auto">Auto</string>
+    <string name="chip_no">No</string>
+
+    <string name="strategy_direct">Auto direct</string>
+    <string name="strategy_pause">Pause &amp; switch</string>
+    <string name="strategy_reopen">Reopen (DRM)</string>
+    <string name="strategy_fixed">Fixed on open</string>
+    <string name="strategy_fixed_reopen">Fixed + Reopen</string>
+
+    <string name="switch_mode_direct">Direct</string>
+    <string name="switch_mode_pause">Pause</string>
+    <string name="switch_mode_reopen">Reopen</string>
+
+    <!-- Floating OSD & notifications -->
+    <string name="osd_video_fmt">Video %1$s fps</string>
+    <string name="osd_tv_arrow_fmt">TV %1$s → %2$s Hz · %3$s</string>
+    <string name="osd_tv_same_fmt">TV %1$s Hz · %2$s</string>
+    <string name="osd_tv_tag_fmt">TV %1$s Hz (%2$s) · %3$s</string>
+    <string name="osd_tv_no_switch_fmt">TV %1$s Hz (no switch) · %2$s</string>
+    <string name="osd_tv_no_mode_fmt">TV %1$s Hz (no %2$s mode) · %3$s</string>
+    <string name="osd_tv_fixed_fmt">TV %1$s → %2$s Hz · fixed</string>
+    <string name="osd_test_title">Test 23.976 Hz</string>
+    <string name="osd_test_detail_fmt">TV %1$s → %2$s Hz · #%3$d</string>
+    <string name="tag_afr_off">AFR OFF</string>
+    <string name="tag_fixed">fixed</string>
+
+    <string name="notif_channel_name">ShieldAFR Service</string>
+    <string name="notif_channel_desc">Local HDMI refresh rate monitor</string>
+    <string name="notif_starting">Starting…</string>
+    <string name="notif_paused">ShieldAFR paused (master OFF)</string>
+    <string name="notif_standby_fmt">Standby · %1$s</string>
+    <string name="notif_adb_fmt">ADB: %1$s</string>
+    <string name="notif_test_fmt">Test 23.976 Hz · %1$s</string>
+    <string name="notif_handshake_fmt">%1$s · %2$s Hz (handshake…)</string>
+    <string name="notif_reopened_fmt">%1$s · %2$s Hz (reopened)</string>
+    <string name="notif_fixed_fmt">%1$s · fixed %2$s Hz</string>
+</resources>
