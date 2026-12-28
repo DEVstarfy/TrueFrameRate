@@ -19,18 +19,24 @@ import com.shield.afr.core.DisplaySnapshot
 import com.shield.afr.core.FpsDetector
 import com.shield.afr.core.FpsToastOverlay
 import com.shield.afr.core.ModeSwitcher
+import com.shield.afr.core.OsdFormatter
 import com.shield.afr.core.OsdMatch
 import com.shield.afr.core.PlaybackMonitor
 import com.shield.afr.data.AdbState
 import com.shield.afr.data.AfrSnapshot
 import com.shield.afr.data.AppRule
 import com.shield.afr.data.DisplayModeInfo
+import com.shield.afr.data.Fine24pAnalysis
+import com.shield.afr.data.Fine24pEstimate
 import com.shield.afr.data.FpsFamily
 import com.shield.afr.data.FpsMethod
 import com.shield.afr.data.LocaleHelper
 import com.shield.afr.data.LogStore
+import com.shield.afr.data.OsdTimeout
+import com.shield.afr.data.PlaybackSession
 import com.shield.afr.data.SwitchMode
 import com.shield.afr.data.formatFps
+import com.shield.afr.data.formatSecondsHalfStep
 import com.shield.afr.ui.MainActivity
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -70,13 +76,30 @@ class AfrService : Service() {
     private var lockedViaFixedMode = false
     private var exitPendingSinceMs = 0L
     private var reopenedSessionKey: String? = null
+    private var lastReopenPkg: String? = null
+    private var lastReopenAtMs = 0L
+    private var lastObservedSessionKey: String? = null
+    private var lastObservedSessionPkg: String? = null
+    private var lastSessionTransitionMs = 0L
 
-    // Seguimiento para cartel informativo sin cambio HDMI (maestro OFF / app OFF / modo fijo)
+    // Seguimiento para cartel informativo sin cambio HDMI (maestro OFF / app OFF / modo fijo / 1 solo modo)
     private var osdCandidateKey: String? = null
     private var osdCandidateSinceMs = 0L
     private var lastOsdShownKey: String? = null
     private var lastOsdFailedKey: String? = null
     private var lastOsdFailedMs = 0L
+    private var lastOsdVideoFps: Double? = null
+    private var lastOsdModeId: Int? = null
+    private var lastOsdMethodLabel: String? = null
+    private var lastOsdTag: String? = null
+    private var lastOsdAppLabel: String? = null
+
+    // Análisis pasivo fino 24p (sin pantallazo negro adicional)
+    private var fine24pSessionKey: String? = null
+    private var fine24pVsyncNs: Long = 0L
+    private val fine24pTimestamps = sortedSetOf<Long>()
+    private var lastFine24pPollMs = 0L
+    private var lastLoggedFine24pEstimate: Fine24pEstimate = Fine24pEstimate.NONE
 
     override fun onCreate() {
         super.onCreate()
@@ -141,12 +164,19 @@ class AfrService : Service() {
         if (!prefs.masterEnabled && lockedModeId != null && testJob?.isActive != true) {
             resetLock("maestro desactivado")
         }
+        if (!prefs.showFpsToast) {
+            fpsToast.dismiss()
+        }
         _snapshot.update {
             it.copy(
                 masterEnabled = prefs.masterEnabled,
                 switchDelaySec = prefs.switchDelaySec,
+                handshakeDelayMs = prefs.handshakeDelayMs,
                 exitDelaySec = prefs.exitDelaySec,
                 showFpsToast = prefs.showFpsToast,
+                osdTimeout = prefs.osdTimeout,
+                osdPosition = prefs.osdPosition,
+                osdStyle = prefs.osdStyle,
                 expertMode = prefs.expertMode,
                 overlayAllowed = switcher.canDrawOverlays(),
                 conflictDetected = ConflictDetector.isLegacyRefreshRateActive(this)
@@ -183,6 +213,11 @@ class AfrService : Service() {
             }
 
             val snapshot = displaySnapshot
+            if (snapshot?.isSingleModeDisplay == true) {
+                LogStore.warn("Test abortado: la pantalla solo expone 1 modo de refresco")
+                _snapshot.update { it.copy(testRunning = false) }
+                return@launch
+            }
             val targetMode = snapshot?.findMode(23.976)
             if (targetMode == null) {
                 LogStore.warn("No se encontró modo 23.976 Hz para la resolución actual")
@@ -308,7 +343,9 @@ class AfrService : Service() {
             _snapshot.update {
                 it.copy(
                     activeMode = parsed.activeMode ?: it.activeMode,
-                    baseMode = parsed.baseMode ?: it.baseMode
+                    baseMode = parsed.baseMode ?: it.baseMode,
+                    singleModeDisplay = parsed.isSingleModeDisplay,
+                    supportedRefreshRateCount = parsed.supportedRefreshRateCount
                 )
             }
         }
@@ -326,6 +363,19 @@ class AfrService : Service() {
 
         val mediaOut = adb.shell("dumpsys media_session").getOrNull() ?: return
         val session = PlaybackMonitor.selectPrimarySession(mediaOut, enabledPackages)
+
+        // Track session transitions (used to guard Reopen against auto-next episode transitions)
+        val curKey = session?.sessionKey
+        if (curKey != lastObservedSessionKey) {
+            if (lastObservedSessionKey != null) {
+                lastSessionTransitionMs = now
+            }
+            lastObservedSessionKey = curKey
+            lastObservedSessionPkg = session?.packageName
+            if (curKey == null || curKey != fine24pSessionKey) {
+                resetFine24pState()
+            }
+        }
 
         // Consultar app en primer plano si hay reglas de "modo fijo al abrir" o hay sesión bloqueada
         val needForeground = hasFixedModeRule || lockedPackage != null
@@ -357,15 +407,19 @@ class AfrService : Service() {
         }
 
         val c = lctx()
-        if (!prefs.masterEnabled) {
+        val isSingleMode = displaySnapshot?.isSingleModeDisplay == true
+        if (!prefs.masterEnabled || isSingleMode) {
             if (lockedModeId != null) {
-                resetLock("master disabled")
+                resetLock(if (isSingleMode) "pantalla de 1 solo modo" else "master disabled")
             }
-            updateNotification(c.getString(R.string.notif_paused))
+            updateNotification(
+                if (isSingleMode) c.getString(R.string.notif_single_mode) else c.getString(R.string.notif_paused)
+            )
             if (session != null && session.isPlayingStable) {
-                handleOsdOnlySession(session, appLabel.ifBlank { session.packageName }, now, c.getString(R.string.tag_afr_off))
+                val tag = if (isSingleMode) c.getString(R.string.tag_single_mode) else c.getString(R.string.tag_afr_off)
+                handleOsdOnlySession(session, appLabel.ifBlank { session.packageName }, now, tag)
             } else {
-                resetOsdOnlyState()
+                resetOsdOnlyState(dismissAlwaysVisible = true)
             }
             return
         }
@@ -378,13 +432,13 @@ class AfrService : Service() {
                 if (mode != null) {
                     exitPendingSinceMs = 0L
                     if (lockedPackage != foregroundPkg || lockedModeId != mode.id) {
-                        val prevTvHz = displaySnapshot?.activeMode?.let { formatFps(it.fps) } ?: "—"
+                        val prevMode = displaySnapshot?.activeMode
                         if (switcher.applyMode(mode.id, "${fgRule.displayName} fijo ${formatFps(fgRule.fixedModeFps)}")) {
                             lockedSessionKey = "fixed|$foregroundPkg"
                             lockedPackage = foregroundPkg
                             lockedModeId = mode.id
                             lockedViaFixedMode = true
-                            resetOsdOnlyState()
+                            resetOsdOnlyState(dismissAlwaysVisible = false)
                             _snapshot.update {
                                 it.copy(
                                     activeMode = mode,
@@ -395,9 +449,13 @@ class AfrService : Service() {
                                     sessionLocked = true
                                 )
                             }
-                            showOsdIfEnabled(
-                                fgRule.displayName,
-                                c.getString(R.string.osd_tv_fixed_fmt, prevTvHz, formatFps(fgRule.fixedModeFps))
+                            showFormattedOsd(
+                                videoFps = null,
+                                appLabel = fgRule.displayName,
+                                tvMode = prevMode ?: mode,
+                                targetHz = fgRule.fixedModeFps,
+                                fixedLabel = c.getString(R.string.tag_fixed),
+                                match = OsdMatch.NEUTRAL
                             )
                             updateNotification(c.getString(R.string.notif_fixed_fmt, fgRule.displayName, formatFps(fgRule.fixedModeFps)))
                         }
@@ -415,7 +473,7 @@ class AfrService : Service() {
                             return
                         }
                     } else {
-                        resetOsdOnlyState()
+                        resetOsdOnlyState(dismissAlwaysVisible = true)
                         return
                     }
                 }
@@ -464,6 +522,19 @@ class AfrService : Service() {
                     candidateSessionKey = session.sessionKey
                     candidateSinceMs = now
                 } else {
+                    // Re-show OSD briefly if active HDMI mode changed while session is locked
+                    val curMode = displaySnapshot?.activeMode
+                    if (curMode != null && lastOsdVideoFps != null &&
+                        OsdFormatter.shouldReshowOsd(lastOsdVideoFps, lastOsdVideoFps, lastOsdModeId, curMode.id)
+                    ) {
+                        showFormattedOsd(
+                            videoFps = lastOsdVideoFps,
+                            tvMode = curMode,
+                            methodLabel = lastOsdMethodLabel,
+                            tag = lastOsdTag,
+                            match = FpsDetector.isFpsMatchingTv(lastOsdVideoFps!!, curMode.fps)
+                        )
+                    }
                     return
                 }
             }
@@ -473,7 +544,7 @@ class AfrService : Service() {
         if (session == null || !session.isPlayingStable) {
             candidateSessionKey = null
             candidateSinceMs = 0L
-            resetOsdOnlyState()
+            resetOsdOnlyState(dismissAlwaysVisible = true)
             updateNotification(c.getString(R.string.notif_standby_fmt, displaySnapshot?.activeMode?.formatShort() ?: "HDMI"))
             return
         }
@@ -538,12 +609,17 @@ class AfrService : Service() {
         if (targetFps == null) {
             LogStore.info("${rule.displayName}: familia ${family.label} configurada como 'no cambiar'")
             refreshDisplayModes(force = false)
-            val tvHz = displaySnapshot?.activeMode?.let { formatFps(it.fps) } ?: "—"
-            showOsdIfEnabled(
-                c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                c.getString(R.string.osd_tv_no_switch_fmt, tvHz, sample.method.label),
-                match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
+            val activeNow = displaySnapshot?.activeMode
+            showFormattedOsd(
+                videoFps = sample.fps,
+                tvMode = activeNow,
+                methodLabel = sample.method.label,
+                noSwitchLabel = c.getString(R.string.tag_no_switch),
+                match = FpsDetector.isFpsMatchingTv(sample.fps, activeNow?.fps)
             )
+            if (family == FpsFamily.F24) {
+                maybeUpdateFine24p(session.sessionKey, session.packageName, now)
+            }
             lockedSessionKey = session.sessionKey
             lockedPackage = session.packageName
             lockedModeId = null
@@ -553,13 +629,14 @@ class AfrService : Service() {
 
         refreshDisplayModes(force = true)
         val currentActive = displaySnapshot?.activeMode
-        val tvHzNow = currentActive?.let { formatFps(it.fps) } ?: "—"
         val targetMode = displaySnapshot?.findMode(targetFps)
         if (targetMode == null) {
             LogStore.warn("No hay modo HDMI para ${formatFps(targetFps)} Hz en resolución actual")
-            showOsdIfEnabled(
-                c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                c.getString(R.string.osd_tv_no_mode_fmt, tvHzNow, formatFps(targetFps), sample.method.label),
+            showFormattedOsd(
+                videoFps = sample.fps,
+                tvMode = currentActive,
+                methodLabel = sample.method.label,
+                noModeLabel = c.getString(R.string.tag_no_mode_fmt, formatFps(targetFps)),
                 match = FpsDetector.isFpsMatchingTv(sample.fps, currentActive?.fps)
             )
             return
@@ -568,9 +645,10 @@ class AfrService : Service() {
         val modeReason = "${rule.displayName} · ${formatFps(sample.fps)}→${formatFps(targetMode.fps)} Hz (${sample.method.label})"
         if (currentActive?.id == targetMode.id) {
             LogStore.ok("Already optimal ${targetMode.formatShort()} ($modeReason)")
-            showOsdIfEnabled(
-                c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                c.getString(R.string.osd_tv_same_fmt, tvHzNow, sample.method.label),
+            showFormattedOsd(
+                videoFps = sample.fps,
+                tvMode = targetMode,
+                methodLabel = sample.method.label,
                 match = OsdMatch.MATCH
             )
             lockedSessionKey = session.sessionKey
@@ -582,14 +660,17 @@ class AfrService : Service() {
             return
         }
 
-        // Show floating OSD with video FPS and current TV Hz before switching HDMI
-        showOsdIfEnabled(
-            c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-            c.getString(R.string.osd_tv_arrow_fmt, tvHzNow, formatFps(targetMode.fps), sample.method.label),
-            durationMs = 5_500L,
-            match = FpsDetector.isFpsMatchingTv(sample.fps, currentActive?.fps)
+        // Show floating OSD with video FPS, TV resolution, and current/target TV Hz before switching HDMI
+        showFormattedOsd(
+            videoFps = sample.fps,
+            tvMode = currentActive,
+            targetHz = targetMode.fps,
+            methodLabel = sample.method.label,
+            match = FpsDetector.isFpsMatchingTv(sample.fps, currentActive?.fps),
+            minDurationMs = 5_500L
         )
 
+        val handshakeMs = prefs.handshakeDelayMs.toLong()
         when (rule.switchMode) {
             SwitchMode.REOPEN -> {
                 if (reopenedSessionKey == session.sessionKey) {
@@ -597,8 +678,41 @@ class AfrService : Service() {
                     lockedSessionKey = session.sessionKey
                     return
                 }
-                LogStore.info("Reabrir en ${rule.displayName}: Atrás → Cambio #${targetMode.id} → OK")
+
+                // Guarda reforzada antes de disparar KEYCODE_BACK (Disney+ PlaybackActivity / cambio de episodio)
+                val liveActivityOut = adb.shell(
+                    "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -n 3"
+                ).getOrNull().orEmpty()
+                val liveResumed = PlaybackMonitor.parseResumedActivity(liveActivityOut)
+                val liveMediaOut = adb.shell("dumpsys media_session").getOrNull().orEmpty()
+                val liveSession = PlaybackMonitor.selectPrimarySession(liveMediaOut, enabledPackages)
+                val inTransitionCooldown =
+                    (lastObservedSessionPkg == session.packageName && now - lastSessionTransitionMs < 4_000L) ||
+                        (lastReopenPkg == session.packageName && now - lastReopenAtMs < 10_000L)
+
+                if (!PlaybackMonitor.isSafeToSendBackForReopen(
+                        expectedPackage = session.packageName,
+                        expectedSessionKey = session.sessionKey,
+                        resumedActivity = liveResumed,
+                        liveSession = liveSession,
+                        inEpisodeTransitionCooldown = inTransitionCooldown
+                    )
+                ) {
+                    LogStore.warn(
+                        "Reopen cancelado por seguridad en ${rule.displayName} " +
+                            "(act=${liveResumed?.className ?: "—"}, state=${liveSession?.state ?: -1}, cooldown=$inTransitionCooldown)"
+                    )
+                    lockedSessionKey = session.sessionKey
+                    return
+                }
+
+                LogStore.info(
+                    "Reabrir en ${rule.displayName}: Atrás → Cambio #${targetMode.id} → " +
+                        "Handshake ${formatSecondsHalfStep(prefs.handshakeDelayMs)} → OK"
+                )
                 reopenedSessionKey = session.sessionKey
+                lastReopenPkg = session.packageName
+                lastReopenAtMs = now
                 lockedSessionKey = session.sessionKey
                 lockedPackage = session.packageName
                 lockedModeId = targetMode.id
@@ -627,8 +741,8 @@ class AfrService : Service() {
                 }
                 updateNotification("${rule.displayName} · ${formatFps(targetMode.fps)} Hz (handshake…)")
 
-                // 3. Esperar handshake HDMI + HDCP completo en TV/AVR
-                delay(2_500L)
+                // 3. Esperar handshake HDMI + HDCP completo en TV/AVR (configurable en Experto)
+                delay(handshakeMs)
                 refreshDisplayModes(force = true)
                 val realModeId = displaySnapshot?.activeModeId
                 if (realModeId == targetMode.id) {
@@ -644,12 +758,12 @@ class AfrService : Service() {
                 if (curFg == null || curFg == session.packageName) {
                     LogStore.info("Reabriendo reproducción en ${rule.displayName} (OK)")
                     adb.shell("input keyevent 23") // KEYCODE_DPAD_CENTER
-                    val actualTvHz = displaySnapshot?.activeMode?.let { formatFps(it.fps) } ?: formatFps(targetMode.fps)
-                    showOsdIfEnabled(
-                        c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                        c.getString(R.string.osd_tv_same_fmt, actualTvHz, sample.method.label),
-                        durationMs = 4_500L,
-                        match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
+                    val actualMode = displaySnapshot?.activeMode ?: targetMode
+                    showFormattedOsd(
+                        videoFps = sample.fps,
+                        tvMode = actualMode,
+                        methodLabel = sample.method.label,
+                        match = FpsDetector.isFpsMatchingTv(sample.fps, actualMode.fps)
                     )
                     updateNotification(c.getString(R.string.notif_reopened_fmt, rule.displayName, formatFps(targetMode.fps)))
                 } else {
@@ -658,7 +772,10 @@ class AfrService : Service() {
                 return
             }
             SwitchMode.PAUSE -> {
-                LogStore.info("Pausa→Cambio→Reanudar en ${rule.displayName} (fps inicial ${formatFps(sample.fps)})")
+                LogStore.info(
+                    "Pausa→Cambio→Reanudar en ${rule.displayName} (fps inicial ${formatFps(sample.fps)}, " +
+                        "handshake ${formatSecondsHalfStep(prefs.handshakeDelayMs)})"
+                )
                 // Bloquear sesión antes de pausar para que histéresis no trate PAUSED como salida
                 lockedSessionKey = session.sessionKey
                 lockedPackage = session.packageName
@@ -688,7 +805,7 @@ class AfrService : Service() {
                 updateNotification("${rule.displayName} · ${formatFps(targetMode.fps)} Hz (handshake…)")
 
                 // Esperar a que TV/AVR complete el handshake HDMI + HDCP antes de reanudar
-                delay(2_500L)
+                delay(handshakeMs)
                 refreshDisplayModes(force = true)
                 val realModeId = displaySnapshot?.activeModeId
                 if (realModeId == targetMode.id) {
@@ -706,12 +823,12 @@ class AfrService : Service() {
                     } else {
                         LogStore.info("${rule.displayName} sigue en ${postSession.stateLabel()}")
                     }
-                    val actualTvHz = displaySnapshot?.activeMode?.let { formatFps(it.fps) } ?: formatFps(targetMode.fps)
-                    showOsdIfEnabled(
-                        c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-                        c.getString(R.string.osd_tv_same_fmt, actualTvHz, sample.method.label),
-                        durationMs = 4_500L,
-                        match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
+                    val actualMode = displaySnapshot?.activeMode ?: targetMode
+                    showFormattedOsd(
+                        videoFps = sample.fps,
+                        tvMode = actualMode,
+                        methodLabel = sample.method.label,
+                        match = FpsDetector.isFpsMatchingTv(sample.fps, actualMode.fps)
                     )
                     updateNotification("${rule.displayName} · ${formatFps(targetMode.fps)} Hz (${sample.method.label})")
                 } else {
@@ -749,6 +866,10 @@ class AfrService : Service() {
         exitPendingSinceMs = 0L
         lastFailedSampleKey = null
         reopenedSessionKey = null
+        resetFine24pState()
+        if (ShieldAfrApp.instance.prefs.osdTimeout == OsdTimeout.ALWAYS) {
+            fpsToast.dismiss()
+        }
         _snapshot.update {
             it.copy(
                 overlayAppliedModeId = null,
@@ -762,14 +883,35 @@ class AfrService : Service() {
     }
 
     private suspend fun handleOsdOnlySession(
-        session: com.shield.afr.data.PlaybackSession,
+        session: PlaybackSession,
         appLabel: String,
         now: Long,
         tag: String
     ) {
         val prefs = ShieldAfrApp.instance.prefs
-        if (!prefs.showFpsToast) return
-        if (lastOsdShownKey == session.sessionKey) return
+        val activeModeNow = displaySnapshot?.activeMode
+        val modeChangedSinceLastOsd = activeModeNow != null && lastOsdShownKey == session.sessionKey &&
+            OsdFormatter.shouldReshowOsd(lastOsdVideoFps, lastOsdVideoFps, lastOsdModeId, activeModeNow.id)
+
+        if (lastOsdShownKey == session.sessionKey) {
+            if (modeChangedSinceLastOsd && prefs.showFpsToast) {
+                showFormattedOsd(
+                    videoFps = lastOsdVideoFps,
+                    appLabel = lastOsdAppLabel ?: appLabel,
+                    tvMode = activeModeNow,
+                    methodLabel = lastOsdMethodLabel,
+                    tag = tag,
+                    match = lastOsdVideoFps?.let { FpsDetector.isFpsMatchingTv(it, activeModeNow?.fps) } ?: OsdMatch.NEUTRAL
+                )
+            }
+            // Passively analyze full pulldown buffer for 23.976 vs 24.000 diagnostic (no HDMI switch)
+            if (lastOsdVideoFps != null && FpsDetector.classifyFamily(lastOsdVideoFps!!) == FpsFamily.F24) {
+                maybeUpdateFine24p(session.sessionKey, session.packageName, now)
+            }
+            return
+        }
+
+        if (!prefs.showFpsToast && !prefs.expertMode) return
 
         if (osdCandidateKey != session.sessionKey) {
             osdCandidateKey = session.sessionKey
@@ -791,10 +933,14 @@ class AfrService : Service() {
         }
 
         refreshDisplayModes(force = true)
-        val tvHz = displaySnapshot?.activeMode?.let { formatFps(it.fps) } ?: "—"
+        val tvMode = displaySnapshot?.activeMode
+        val tvHz = tvMode?.let { formatFps(it.fps) } ?: "—"
         val family = FpsDetector.classifyFamily(sample.fps)
 
         lastOsdShownKey = session.sessionKey
+        lastOsdAppLabel = appLabel
+        lastOsdMethodLabel = sample.method.label
+        lastOsdTag = tag
         _snapshot.update {
             it.copy(
                 measuredFps = sample.fps,
@@ -806,23 +952,137 @@ class AfrService : Service() {
                 lastDetectedTargetFps = null
             )
         }
-        LogStore.info("[$tag] $appLabel · Video ${formatFps(sample.fps)} fps · TV $tvHz Hz (${sample.method.label})")
-        val c = lctx()
-        showOsdIfEnabled(
-            c.getString(R.string.osd_video_fmt, formatFps(sample.fps)),
-            c.getString(R.string.osd_tv_tag_fmt, tvHz, tag, sample.method.label),
-            durationMs = 5_000L,
-            match = FpsDetector.isFpsMatchingTv(sample.fps, displaySnapshot?.activeMode?.fps)
+        LogStore.info("[$tag] $appLabel · Video ${formatFps(sample.fps)} fps · TV ${tvMode?.formatResolutionShort() ?: ""} $tvHz Hz (${sample.method.label})")
+        showFormattedOsd(
+            videoFps = sample.fps,
+            appLabel = appLabel,
+            tvMode = tvMode,
+            methodLabel = sample.method.label,
+            tag = tag,
+            match = FpsDetector.isFpsMatchingTv(sample.fps, tvMode?.fps)
         )
+        if (family == FpsFamily.F24) {
+            maybeUpdateFine24p(session.sessionKey, session.packageName, now)
+        }
+    }
+
+    private suspend fun maybeUpdateFine24p(sessionKey: String, packageName: String, now: Long) {
+        val activeHz = displaySnapshot?.activeMode?.fps ?: return
+        // Only run passive 2-3-2-3 vs 2-2 analysis on ~59.94 / 60 Hz output
+        if (activeHz !in 58.0..62.0) return
+        if (now - lastFine24pPollMs < FINE_24P_POLL_INTERVAL_MS && fine24pSessionKey == sessionKey) {
+            return
+        }
+        lastFine24pPollMs = now
+
+        val buffer = FpsDetector.sampleLatencyBuffer(adb, packageName) ?: return
+        if (fine24pSessionKey != sessionKey || fine24pVsyncNs != buffer.vsyncPeriodNs) {
+            fine24pSessionKey = sessionKey
+            fine24pVsyncNs = buffer.vsyncPeriodNs
+            fine24pTimestamps.clear()
+            lastLoggedFine24pEstimate = Fine24pEstimate.NONE
+        }
+        fine24pTimestamps.addAll(buffer.timestamps)
+        while (fine24pTimestamps.size > FpsDetector.FINE_24P_MAX_TIMESTAMPS) {
+            fine24pTimestamps.remove(fine24pTimestamps.first())
+        }
+
+        val analysis = FpsDetector.analyzeFine24pFromTimestamps(
+            vsyncPeriodNs = buffer.vsyncPeriodNs,
+            sortedTimestamps = fine24pTimestamps.toList()
+        ) ?: return
+
+        _snapshot.update { it.copy(fine24pAnalysis = analysis) }
+        if (analysis.estimate != lastLoggedFine24pEstimate &&
+            (analysis.estimate == Fine24pEstimate.PROBABLY_23976 ||
+                analysis.estimate == Fine24pEstimate.PROBABLY_24000)
+        ) {
+            lastLoggedFine24pEstimate = analysis.estimate
+            val label = if (analysis.estimate == Fine24pEstimate.PROBABLY_23976) {
+                "23.976 probable (2-3-2-3 puro, ${analysis.frameCount}f)"
+            } else {
+                "24.000 probable (2-2 ×${analysis.doublets22Count}, ${analysis.frameCount}f)"
+            }
+            LogStore.info("Diagnóstico fino 24p: $label")
+        }
+    }
+
+    private fun resetFine24pState() {
+        fine24pSessionKey = null
+        fine24pVsyncNs = 0L
+        fine24pTimestamps.clear()
+        lastFine24pPollMs = 0L
+        lastLoggedFine24pEstimate = Fine24pEstimate.NONE
+        _snapshot.update { it.copy(fine24pAnalysis = null) }
     }
 
     private fun lctx(): Context = LocaleHelper.localizedContext(this)
 
-    private fun resetOsdOnlyState() {
+    private fun resetOsdOnlyState(dismissAlwaysVisible: Boolean = false) {
         osdCandidateKey = null
         osdCandidateSinceMs = 0L
         lastOsdShownKey = null
         lastOsdFailedKey = null
+        lastOsdVideoFps = null
+        lastOsdModeId = null
+        lastOsdMethodLabel = null
+        lastOsdTag = null
+        lastOsdAppLabel = null
+        if (dismissAlwaysVisible && ShieldAfrApp.instance.prefs.osdTimeout == OsdTimeout.ALWAYS) {
+            fpsToast.dismiss()
+        }
+    }
+
+    private fun showFormattedOsd(
+        videoFps: Double?,
+        appLabel: String? = null,
+        tvMode: DisplayModeInfo?,
+        targetHz: Double? = null,
+        methodLabel: String? = null,
+        tag: String? = null,
+        noSwitchLabel: String? = null,
+        noModeLabel: String? = null,
+        fixedLabel: String? = null,
+        match: OsdMatch = OsdMatch.NEUTRAL,
+        minDurationMs: Long = 0L
+    ) {
+        val prefs = ShieldAfrApp.instance.prefs
+        lastOsdVideoFps = videoFps
+        lastOsdModeId = tvMode?.id
+        lastOsdMethodLabel = methodLabel
+        lastOsdTag = tag
+        if (appLabel != null) lastOsdAppLabel = appLabel
+
+        if (!prefs.showFpsToast) return
+        val c = lctx()
+        val content = OsdFormatter.format(
+            style = prefs.osdStyle,
+            timeout = prefs.osdTimeout,
+            videoFps = videoFps,
+            videoLabelPrefix = c.getString(R.string.osd_video_prefix),
+            appLabel = appLabel,
+            tvMode = tvMode,
+            targetHz = targetHz,
+            methodLabel = methodLabel,
+            tag = tag,
+            tvPrefix = c.getString(R.string.osd_tv_prefix),
+            noSwitchLabel = noSwitchLabel,
+            noModeLabel = noModeLabel,
+            fixedLabel = fixedLabel
+        )
+        val duration = if (content.timeoutMs == 0L) {
+            0L
+        } else {
+            maxOf(content.timeoutMs, minDurationMs)
+        }
+        fpsToast.show(
+            fpsText = content.titleText,
+            detailText = content.detailText,
+            durationMs = duration,
+            match = match,
+            position = prefs.osdPosition,
+            style = prefs.osdStyle
+        )
     }
 
     private fun showOsdIfEnabled(
@@ -831,8 +1091,17 @@ class AfrService : Service() {
         durationMs: Long = 5_000L,
         match: OsdMatch = OsdMatch.NEUTRAL
     ) {
-        if (!ShieldAfrApp.instance.prefs.showFpsToast) return
-        fpsToast.show(fpsText, detailText, durationMs, match)
+        val prefs = ShieldAfrApp.instance.prefs
+        if (!prefs.showFpsToast) return
+        val effectiveDuration = if (prefs.osdTimeout == OsdTimeout.ALWAYS) durationMs else maxOf(prefs.osdTimeout.durationMs, durationMs)
+        fpsToast.show(
+            fpsText = fpsText,
+            detailText = detailText,
+            durationMs = effectiveDuration,
+            match = match,
+            position = prefs.osdPosition,
+            style = prefs.osdStyle
+        )
     }
 
     private fun resolveAppLabel(pkg: String): String {
@@ -886,6 +1155,7 @@ class AfrService : Service() {
         private const val NOTIFICATION_ID = 1001
         private const val POLL_INTERVAL_MS = 1_000L
         private const val DISPLAY_REFRESH_INTERVAL_MS = 5_000L
+        private const val FINE_24P_POLL_INTERVAL_MS = 4_000L
 
         const val ACTION_TEST_23976 = "com.shield.afr.ACTION_TEST_23976"
         const val ACTION_RECONNECT_ADB = "com.shield.afr.ACTION_RECONNECT_ADB"

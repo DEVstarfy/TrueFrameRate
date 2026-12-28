@@ -2,8 +2,10 @@ package com.shield.afr
 
 import com.shield.afr.core.DisplayModeParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DisplayModeParserTest {
@@ -43,5 +45,35 @@ class DisplayModeParserTest {
         assertEquals(120, snap.findMode(59.94)?.id)
         assertEquals(109, snap.findMode(60.0)?.id)
         assertNull(snap.findMode(48.0))
+        assertFalse(snap.isSingleModeDisplay)
+        // 8 modes grouped into 5 nominal refresh-rate families (24, 25, 30, 50, 60)
+        assertEquals(5, snap.supportedRefreshRateCount)
+    }
+
+    @Test
+    fun detectsSingleModeSmartTvDisplay() {
+        // Typical integrated Smart TV (e.g. MiTV-MOOQ0 / TCL P635) exposing only 1 mode @ 60 Hz
+        val miTvSample = """
+  DisplayDeviceInfo{"Built-in Screen": uniqueId="local:0", 1920 x 1080, modeId 1, defaultModeId 1, supportedModes [{id=1, width=1920, height=1080, fps=60.000004}]}
+    mActiveModeId=1
+      DisplayModeRecord{mMode={id=1, width=1920, height=1080, fps=60.000004}}
+        """.trimIndent()
+        val snap = DisplayModeParser.parse(miTvSample)
+        assertTrue(snap.isSingleModeDisplay)
+        assertEquals(1, snap.supportedRefreshRateCount)
+        assertEquals("1080p", snap.activeMode?.formatResolutionShort())
+    }
+
+    @Test
+    fun treatsMultipleResolutionsWithSingleRefreshRateAsSingleModeForAfr() {
+        val sample = """
+    mActiveModeId=1
+      DisplayModeRecord{mMode={id=1, width=1920, height=1080, fps=60.0}}
+      DisplayModeRecord{mMode={id=2, width=1280, height=720, fps=60.0}}
+      DisplayModeRecord{mMode={id=3, width=1920, height=1080, fps=59.94}}
+        """.trimIndent()
+        val snap = DisplayModeParser.parse(sample)
+        assertTrue(snap.isSingleModeDisplay)
+        assertEquals(1, snap.supportedRefreshRateCount)
     }
 }

@@ -22,8 +22,9 @@
     <string name="adb_connected">Connected</string>
     <string name="adb_error">Error</string>
 
-    <!-- Conflict -->
+    <!-- Conflict & single-mode display -->
     <string name="conflict_banner">Notice: mobi.bytearray.refreshrate (Accessibility) is active. Disable it if you see conflicting HDMI switches.</string>
+    <string name="single_mode_banner">This display only exposes 1 refresh rate, so automatic switching (AFR) is unavailable. Informational FPS OSD remains available.</string>
 
     <!-- Simple mode -->
     <string name="simple_title_ready">All set</string>
@@ -52,8 +53,20 @@
     <string name="section_logs">RECENT EVENTS</string>
     <string name="btn_master_on">AFR Active</string>
     <string name="btn_master_off">AFR Paused</string>
+    <string name="btn_master_unavailable">AFR Unavailable</string>
     <string name="btn_osd_on">OSD: ON</string>
     <string name="btn_osd_off">OSD: OFF</string>
+    <string name="osd_timeout_always">Always</string>
+    <string name="osd_timeout_5s">5 s</string>
+    <string name="osd_timeout_10s">10 s</string>
+    <string name="osd_timeout_15s">15 s</string>
+    <string name="osd_pos_bottom">Bottom</string>
+    <string name="osd_pos_top">Top</string>
+    <string name="osd_style_compact">Compact</string>
+    <string name="osd_style_detailed">Detailed</string>
+    <string name="osd_chip_timeout_fmt">Auto-hide: %1$s</string>
+    <string name="osd_chip_pos_fmt">Position: %1$s</string>
+    <string name="osd_chip_style_fmt">Style: %1$s</string>
     <string name="btn_test">Test 23.976 Hz (5 s)</string>
     <string name="btn_test_running">Testing 23.976 Hz…</string>
     <string name="btn_apps">Apps</string>
@@ -72,9 +85,13 @@
     <string name="label_fps_family_fmt">family %1$s · measured FPS</string>
     <string name="pill_method_fmt">method: %1$s</string>
     <string name="label_switch_delay">Before switching</string>
+    <string name="label_handshake_delay">Handshake</string>
     <string name="label_exit_delay">On exit</string>
     <string name="label_initial_fps">INITIAL FPS</string>
     <string name="last_detection_none">No reading yet in this session</string>
+    <string name="fine_24p_23976_fmt">24p diag: 23.976 probable (pure 2-3, %1$df)</string>
+    <string name="fine_24p_24000_fmt">24p diag: 24.000 probable (2-2 ×%1$d, %2$df)</string>
+    <string name="fine_24p_collecting_fmt">24p diag: analyzing (%1$d/%2$df)</string>
     <string name="adb_hint_default">No root · No Accessibility · Built-in local ADB client (127.0.0.1:5555)</string>
     <string name="adb_hint_auth">Select \"Always allow\" on the USB debugging dialog shown on screen.</string>
     <string name="adb_hint_error_fmt">Local ADB error: %1$s</string>
@@ -83,8 +100,19 @@
 
     <!-- Apps screen -->
     <string name="apps_title">Apps</string>
-    <string name="apps_summary_simple_fmt">%1$d active  ·  Choose which apps match your TV refresh rate</string>
-    <string name="apps_summary_expert_fmt">%1$d active · %2$d excluded  ·  Press OK on each cell to adjust</string>
+    <string name="apps_summary_simple_fmt">%1$d active  ·  Showing installed apps only</string>
+    <string name="apps_summary_expert_fmt">%1$d active · %2$d excluded  ·  Installed apps only · Presets preserved</string>
+    <string name="btn_add_app">+ Add app</string>
+    <string name="add_app_title">Add installed app</string>
+    <string name="add_app_empty">No other eligible apps found on this device.</string>
+    <string name="add_app_native_afr_badge">Native AFR</string>
+    <string name="add_app_native_afr_confirm_title">App likely has native AFR</string>
+    <string name="add_app_native_afr_confirm_msg">%1$s usually handles Auto Frame Rate natively. Adding it here may conflict if both are enabled. Add it disabled?</string>
+    <string name="add_app_confirm_add_off">Add (OFF)</string>
+    <string name="add_app_confirm_add_on">Add (ON)</string>
+    <string name="add_app_cancel">Cancel</string>
+    <string name="add_app_added_fmt">Added %1$s</string>
+    <string name="apps_empty">No installed apps in your list yet. Tap "+ Add app" to choose one.</string>
     <string name="col_app">APP</string>
     <string name="col_state">STATE</string>
     <string name="col_behavior">BEHAVIOR</string>
@@ -118,13 +146,19 @@
     <string name="osd_tv_fixed_fmt">TV %1$s → %2$s Hz · fixed</string>
     <string name="osd_test_title">Test 23.976 Hz</string>
     <string name="osd_test_detail_fmt">TV %1$s → %2$s Hz · #%3$d</string>
+    <string name="osd_video_prefix">Video</string>
+    <string name="osd_tv_prefix">TV</string>
     <string name="tag_afr_off">AFR OFF</string>
+    <string name="tag_single_mode">1-mode TV</string>
+    <string name="tag_no_switch">no switch</string>
+    <string name="tag_no_mode_fmt">no %1$s mode</string>
     <string name="tag_fixed">fixed</string>
 
     <string name="notif_channel_name">ShieldAFR Service</string>
     <string name="notif_channel_desc">Local HDMI refresh rate monitor</string>
     <string name="notif_starting">Starting…</string>
     <string name="notif_paused">ShieldAFR paused (master OFF)</string>
+    <string name="notif_single_mode">Single-mode display (OSD only)</string>
     <string name="notif_standby_fmt">Standby · %1$s</string>
     <string name="notif_adb_fmt">ADB: %1$s</string>
     <string name="notif_test_fmt">Test 23.976 Hz · %1$s</string>

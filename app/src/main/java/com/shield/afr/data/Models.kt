@@ -38,6 +38,15 @@ data class DisplayModeInfo(
     val height: Int,
     val fps: Double
 ) {
+    fun formatResolutionShort(): String = when {
+        width >= 3840 || height >= 2160 -> "4K"
+        width >= 1920 || height >= 1080 -> "1080p"
+        width >= 1280 || height >= 720 -> "720p"
+        height >= 576 -> "576p"
+        height >= 480 -> "480p"
+        else -> "${width}×${height}"
+    }
+
     fun formatShort(): String = "${width}×${height} · ${formatFps(fps)} Hz · #$id"
 }
 
@@ -85,6 +94,47 @@ enum class SwitchMode(val label: String, val shortLabel: String) {
     REOPEN("Atrás → Cambio → OK", "Reabrir")
 }
 
+enum class OsdTimeout(val durationMs: Long, val label: String) {
+    ALWAYS(0L, "Siempre"),
+    SEC_5(5_000L, "5 s"),
+    SEC_10(10_000L, "10 s"),
+    SEC_15(15_000L, "15 s");
+
+    fun next(): OsdTimeout {
+        val all = entries
+        return all[(ordinal + 1) % all.size]
+    }
+}
+
+enum class OsdPosition {
+    BOTTOM,
+    TOP;
+
+    fun next(): OsdPosition = if (this == BOTTOM) TOP else BOTTOM
+}
+
+enum class OsdStyle {
+    COMPACT,
+    DETAILED;
+
+    fun next(): OsdStyle = if (this == COMPACT) DETAILED else COMPACT
+}
+
+enum class Fine24pEstimate {
+    NONE,
+    INSUFFICIENT_FRAMES,
+    PROBABLY_23976,
+    PROBABLY_24000
+}
+
+data class Fine24pAnalysis(
+    val estimate: Fine24pEstimate,
+    val frameCount: Int,
+    val doublets22Count: Int,
+    val doublets33Count: Int,
+    val vsyncHz: Double
+)
+
 data class AppRule(
     val packageName: String,
     val displayName: String,
@@ -131,12 +181,19 @@ data class AfrSnapshot(
     val testRunning: Boolean = false,
     val conflictDetected: Boolean = false,
     val switchDelaySec: Int = 2,
+    val handshakeDelayMs: Int = 2_500,
     val exitDelaySec: Int = 3,
+    val singleModeDisplay: Boolean = false,
+    val supportedRefreshRateCount: Int = 0,
     val lastDetectedApp: String = "",
     val lastDetectedFps: Double? = null,
     val lastDetectedMethod: FpsMethod = FpsMethod.NONE,
     val lastDetectedTargetFps: Double? = null,
     val showFpsToast: Boolean = true,
+    val osdTimeout: OsdTimeout = OsdTimeout.SEC_5,
+    val osdPosition: OsdPosition = OsdPosition.BOTTOM,
+    val osdStyle: OsdStyle = OsdStyle.DETAILED,
+    val fine24pAnalysis: Fine24pAnalysis? = null,
     val expertMode: Boolean = false
 )
 
@@ -178,4 +235,9 @@ fun formatTargetChip(target: Double?): String = when {
     kotlin.math.abs(target - 59.94) < 0.01 -> "59.94"
     kotlin.math.abs(target - 60.0) < 0.01 -> "60"
     else -> String.format(java.util.Locale.US, "%.2f", target)
+}
+
+fun formatSecondsHalfStep(delayMs: Int): String {
+    val sec = delayMs / 1000.0
+    return String.format(java.util.Locale.US, "%.1f s", sec)
 }

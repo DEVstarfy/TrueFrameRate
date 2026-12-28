@@ -17,6 +17,16 @@ class PrefsStore(context: Context) {
         get() = prefs.getInt(KEY_SWITCH_DELAY_SEC, 2).coerceIn(1, 10)
         set(value) = prefs.edit().putInt(KEY_SWITCH_DELAY_SEC, value.coerceIn(1, 10)).apply()
 
+    var handshakeDelayMs: Int
+        get() = prefs.getInt(KEY_HANDSHAKE_DELAY_MS, DEFAULT_HANDSHAKE_DELAY_MS)
+            .coerceIn(MIN_HANDSHAKE_DELAY_MS, MAX_HANDSHAKE_DELAY_MS)
+            .let { ((it + 250) / HANDSHAKE_STEP_MS) * HANDSHAKE_STEP_MS }
+            .coerceIn(MIN_HANDSHAKE_DELAY_MS, MAX_HANDSHAKE_DELAY_MS)
+        set(value) = prefs.edit().putInt(
+            KEY_HANDSHAKE_DELAY_MS,
+            value.coerceIn(MIN_HANDSHAKE_DELAY_MS, MAX_HANDSHAKE_DELAY_MS)
+        ).apply()
+
     var exitDelaySec: Int
         get() = prefs.getInt(KEY_EXIT_DELAY_SEC, 3).coerceIn(1, 15)
         set(value) = prefs.edit().putInt(KEY_EXIT_DELAY_SEC, value.coerceIn(1, 15)).apply()
@@ -24,6 +34,27 @@ class PrefsStore(context: Context) {
     var showFpsToast: Boolean
         get() = prefs.getBoolean(KEY_SHOW_FPS_TOAST, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_FPS_TOAST, value).apply()
+
+    var osdTimeout: OsdTimeout
+        get() {
+            val raw = prefs.getString(KEY_OSD_TIMEOUT, null)
+            return OsdTimeout.entries.firstOrNull { it.name == raw } ?: OsdTimeout.SEC_5
+        }
+        set(value) = prefs.edit().putString(KEY_OSD_TIMEOUT, value.name).apply()
+
+    var osdPosition: OsdPosition
+        get() {
+            val raw = prefs.getString(KEY_OSD_POSITION, null)
+            return OsdPosition.entries.firstOrNull { it.name == raw } ?: OsdPosition.BOTTOM
+        }
+        set(value) = prefs.edit().putString(KEY_OSD_POSITION, value.name).apply()
+
+    var osdStyle: OsdStyle
+        get() {
+            val raw = prefs.getString(KEY_OSD_STYLE, null)
+            return OsdStyle.entries.firstOrNull { it.name == raw } ?: OsdStyle.DETAILED
+        }
+        set(value) = prefs.edit().putString(KEY_OSD_STYLE, value.name).apply()
 
     var expertMode: Boolean
         get() = prefs.getBoolean(KEY_EXPERT_MODE, false)
@@ -45,10 +76,17 @@ class PrefsStore(context: Context) {
             val list = mutableListOf<AppRule>()
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
+                val pkg = obj.getString("pkg")
+                val rawName = obj.optString("name", pkg)
+                val migratedName = if (pkg == "com.google.android.youtube.tv" && rawName == "YouTube TV") {
+                    "YouTube (Android TV)"
+                } else {
+                    rawName
+                }
                 list.add(
                     AppRule(
-                        packageName = obj.getString("pkg"),
-                        displayName = obj.optString("name", obj.getString("pkg")),
+                        packageName = pkg,
+                        displayName = migratedName,
                         enabled = obj.optBoolean("enabled", false),
                         pref24 = obj.optNullableDouble("p24", 23.976),
                         pref25 = obj.optNullableDouble("p25", 25.0),
@@ -65,7 +103,20 @@ class PrefsStore(context: Context) {
         }
     }
 
-    fun getRuleMap(): Map<String, AppRule> = getRules().associateBy { it.packageName }
+    /**
+     * Returns all saved rules merged with any missing default presets so that installing
+     * a preset app later (e.g. Netflix, Apple TV, Max) automatically uses its default rule.
+     */
+    fun getRuleMap(): Map<String, AppRule> {
+        val map = linkedMapOf<String, AppRule>()
+        for (rule in getRules()) {
+            map[rule.packageName] = rule
+        }
+        for (preset in defaultRules()) {
+            map.putIfAbsent(preset.packageName, preset)
+        }
+        return map
+    }
 
     fun saveRules(rules: List<AppRule>) {
         val arr = JSONArray()
@@ -120,10 +171,19 @@ class PrefsStore(context: Context) {
     }
 
     companion object {
+        const val MIN_HANDSHAKE_DELAY_MS = 1_500
+        const val MAX_HANDSHAKE_DELAY_MS = 6_000
+        const val HANDSHAKE_STEP_MS = 500
+        const val DEFAULT_HANDSHAKE_DELAY_MS = 2_500
+
         private const val KEY_MASTER_ENABLED = "master_enabled"
         private const val KEY_SWITCH_DELAY_SEC = "switch_delay_sec"
+        private const val KEY_HANDSHAKE_DELAY_MS = "handshake_delay_ms"
         private const val KEY_EXIT_DELAY_SEC = "exit_delay_sec"
         private const val KEY_SHOW_FPS_TOAST = "show_fps_toast"
+        private const val KEY_OSD_TIMEOUT = "osd_timeout"
+        private const val KEY_OSD_POSITION = "osd_position"
+        private const val KEY_OSD_STYLE = "osd_style"
         private const val KEY_EXPERT_MODE = "expert_mode"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_RULES_JSON = "app_rules_json"
@@ -139,7 +199,7 @@ class PrefsStore(context: Context) {
                 switchMode = SwitchMode.REOPEN
             ),
             AppRule("com.amazon.amazonvideo.livingroom", "Prime Video", enabled = true),
-            AppRule("com.google.android.youtube.tv", "YouTube TV", enabled = true),
+            AppRule("com.google.android.youtube.tv", "YouTube (Android TV)", enabled = true),
             AppRule("com.wbd.stream", "Max", enabled = true),
             AppRule("com.apple.atve.androidtv.appletv", "Apple TV", enabled = true),
             AppRule("com.netflix.ninja", "Netflix", enabled = true),

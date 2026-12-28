@@ -16,13 +16,20 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.shield.afr.R
 import com.shield.afr.ShieldAfrApp
+import com.shield.afr.core.FpsDetector
 import com.shield.afr.data.AdbState
 import com.shield.afr.data.AfrSnapshot
+import com.shield.afr.data.Fine24pEstimate
 import com.shield.afr.data.LocaleHelper
 import com.shield.afr.data.LogEntry
 import com.shield.afr.data.LogLevel
 import com.shield.afr.data.LogStore
+import com.shield.afr.data.OsdPosition
+import com.shield.afr.data.OsdStyle
+import com.shield.afr.data.OsdTimeout
+import com.shield.afr.data.PrefsStore
 import com.shield.afr.data.formatFps
+import com.shield.afr.data.formatSecondsHalfStep
 import com.shield.afr.service.AfrService
 import kotlinx.coroutines.launch
 
@@ -34,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnLang: Button
     private lateinit var btnModeToggle: Button
     private lateinit var bannerConflict: View
+    private lateinit var bannerSingleMode: View
 
     // Simple mode
     private lateinit var layoutSimple: View
@@ -44,6 +52,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSimpleMaster: Button
     private lateinit var btnSimpleOsd: Button
     private lateinit var btnSimpleApps: Button
+    private lateinit var btnSimpleOsdTimeout: Button
+    private lateinit var btnSimpleOsdPosition: Button
+    private lateinit var btnSimpleOsdStyle: Button
     private lateinit var txtSimpleLast: TextView
 
     // Expert mode
@@ -55,17 +66,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtFpsCaption: TextView
     private lateinit var txtActiveMode: TextView
     private lateinit var txtLockStatus: TextView
+    private lateinit var txtFine24p: TextView
     private lateinit var btnMaster: Button
     private lateinit var btnTest: Button
     private lateinit var btnApps: Button
     private lateinit var btnSwitchMinus: Button
     private lateinit var btnSwitchPlus: Button
     private lateinit var txtSwitchDelay: TextView
+    private lateinit var btnHandshakeMinus: Button
+    private lateinit var btnHandshakePlus: Button
+    private lateinit var txtHandshakeDelay: TextView
     private lateinit var btnExitMinus: Button
     private lateinit var btnExitPlus: Button
     private lateinit var txtExitDelay: TextView
     private lateinit var txtLastDetection: TextView
     private lateinit var btnToggleOsd: Button
+    private lateinit var btnOsdTimeout: Button
+    private lateinit var btnOsdPosition: Button
+    private lateinit var btnOsdStyle: Button
     private lateinit var txtAdbHint: TextView
     private lateinit var btnReconnect: Button
     private lateinit var btnClearLog: Button
@@ -111,6 +129,7 @@ class MainActivity : AppCompatActivity() {
         btnLang = findViewById(R.id.btnLang)
         btnModeToggle = findViewById(R.id.btnModeToggle)
         bannerConflict = findViewById(R.id.bannerConflict)
+        bannerSingleMode = findViewById(R.id.bannerSingleMode)
 
         layoutSimple = findViewById(R.id.layoutSimple)
         txtSimpleHeadline = findViewById(R.id.txtSimpleHeadline)
@@ -120,6 +139,9 @@ class MainActivity : AppCompatActivity() {
         btnSimpleMaster = findViewById(R.id.btnSimpleMaster)
         btnSimpleOsd = findViewById(R.id.btnSimpleOsd)
         btnSimpleApps = findViewById(R.id.btnSimpleApps)
+        btnSimpleOsdTimeout = findViewById(R.id.btnSimpleOsdTimeout)
+        btnSimpleOsdPosition = findViewById(R.id.btnSimpleOsdPosition)
+        btnSimpleOsdStyle = findViewById(R.id.btnSimpleOsdStyle)
         txtSimpleLast = findViewById(R.id.txtSimpleLast)
 
         layoutExpert = findViewById(R.id.layoutExpert)
@@ -130,17 +152,24 @@ class MainActivity : AppCompatActivity() {
         txtFpsCaption = findViewById(R.id.txtFpsCaption)
         txtActiveMode = findViewById(R.id.txtActiveMode)
         txtLockStatus = findViewById(R.id.txtLockStatus)
+        txtFine24p = findViewById(R.id.txtFine24p)
         btnMaster = findViewById(R.id.btnMaster)
         btnTest = findViewById(R.id.btnTest)
         btnApps = findViewById(R.id.btnApps)
         btnSwitchMinus = findViewById(R.id.btnSwitchMinus)
         btnSwitchPlus = findViewById(R.id.btnSwitchPlus)
         txtSwitchDelay = findViewById(R.id.txtSwitchDelay)
+        btnHandshakeMinus = findViewById(R.id.btnHandshakeMinus)
+        btnHandshakePlus = findViewById(R.id.btnHandshakePlus)
+        txtHandshakeDelay = findViewById(R.id.txtHandshakeDelay)
         btnExitMinus = findViewById(R.id.btnExitMinus)
         btnExitPlus = findViewById(R.id.btnExitPlus)
         txtExitDelay = findViewById(R.id.txtExitDelay)
         txtLastDetection = findViewById(R.id.txtLastDetection)
         btnToggleOsd = findViewById(R.id.btnToggleOsd)
+        btnOsdTimeout = findViewById(R.id.btnOsdTimeout)
+        btnOsdPosition = findViewById(R.id.btnOsdPosition)
+        btnOsdStyle = findViewById(R.id.btnOsdStyle)
         txtAdbHint = findViewById(R.id.txtAdbHint)
         btnReconnect = findViewById(R.id.btnReconnect)
         btnClearLog = findViewById(R.id.btnClearLog)
@@ -190,6 +219,32 @@ class MainActivity : AppCompatActivity() {
         btnSimpleOsd.setOnClickListener(toggleOsd)
         btnToggleOsd.setOnClickListener(toggleOsd)
 
+        val cycleOsdTimeout = View.OnClickListener {
+            val next = prefs.osdTimeout.next()
+            prefs.osdTimeout = next
+            LogStore.info("OSD auto-hide → ${next.name}")
+            AfrService.start(this, AfrService.ACTION_SETTINGS_CHANGED)
+        }
+        val cycleOsdPosition = View.OnClickListener {
+            val next = prefs.osdPosition.next()
+            prefs.osdPosition = next
+            LogStore.info("OSD position → ${next.name}")
+            AfrService.start(this, AfrService.ACTION_SETTINGS_CHANGED)
+        }
+        val cycleOsdStyle = View.OnClickListener {
+            val next = prefs.osdStyle.next()
+            prefs.osdStyle = next
+            LogStore.info("OSD style → ${next.name}")
+            AfrService.start(this, AfrService.ACTION_SETTINGS_CHANGED)
+        }
+
+        btnSimpleOsdTimeout.setOnClickListener(cycleOsdTimeout)
+        btnOsdTimeout.setOnClickListener(cycleOsdTimeout)
+        btnSimpleOsdPosition.setOnClickListener(cycleOsdPosition)
+        btnOsdPosition.setOnClickListener(cycleOsdPosition)
+        btnSimpleOsdStyle.setOnClickListener(cycleOsdStyle)
+        btnOsdStyle.setOnClickListener(cycleOsdStyle)
+
         btnSimpleApps.setOnClickListener(openApps)
         btnApps.setOnClickListener(openApps)
 
@@ -203,6 +258,15 @@ class MainActivity : AppCompatActivity() {
         }
         btnSwitchPlus.setOnClickListener {
             prefs.switchDelaySec = prefs.switchDelaySec + 1
+            AfrService.start(this, AfrService.ACTION_SETTINGS_CHANGED)
+        }
+
+        btnHandshakeMinus.setOnClickListener {
+            prefs.handshakeDelayMs = prefs.handshakeDelayMs - PrefsStore.HANDSHAKE_STEP_MS
+            AfrService.start(this, AfrService.ACTION_SETTINGS_CHANGED)
+        }
+        btnHandshakePlus.setOnClickListener {
+            prefs.handshakeDelayMs = prefs.handshakeDelayMs + PrefsStore.HANDSHAKE_STEP_MS
             AfrService.start(this, AfrService.ACTION_SETTINGS_CHANGED)
         }
 
@@ -284,13 +348,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Conflict banner
+        // Conflict & single-mode display banners
         bannerConflict.visibility = if (s.conflictDetected) View.VISIBLE else View.GONE
+        bannerSingleMode.visibility = if (s.singleModeDisplay) View.VISIBLE else View.GONE
 
         // --- Simple mode ---
         txtSimpleHeadline.text = when {
             s.adbState == AdbState.WAITING_AUTH -> getString(R.string.simple_title_auth)
             s.adbState == AdbState.ERROR -> getString(R.string.simple_title_error)
+            s.singleModeDisplay -> getString(R.string.btn_master_unavailable)
             !s.masterEnabled -> getString(R.string.simple_title_paused)
             s.playbackState.startsWith("PLAYING") && s.activeAppName.isNotBlank() ->
                 getString(R.string.simple_title_playing_fmt, s.activeAppName)
@@ -301,22 +367,46 @@ class MainActivity : AppCompatActivity() {
         txtSimpleDesc.text = when {
             s.adbState == AdbState.WAITING_AUTH -> getString(R.string.simple_desc_auth)
             s.adbState == AdbState.ERROR -> getString(R.string.simple_desc_error)
+            s.singleModeDisplay -> getString(R.string.single_mode_banner)
             !s.masterEnabled -> getString(R.string.simple_desc_paused)
             else -> getString(R.string.simple_desc_ready)
         }
 
         txtSimpleVideoFps.text = s.measuredFps?.let { "${formatFps(it)} fps" } ?: "—"
-        txtSimpleTvHz.text = s.activeMode?.let { "${formatFps(it.fps)} Hz" } ?: "—"
+        txtSimpleTvHz.text = s.activeMode?.let { "${it.formatResolutionShort()} · ${formatFps(it.fps)} Hz" } ?: "—"
 
-        if (s.masterEnabled) {
+        if (s.singleModeDisplay) {
+            btnSimpleMaster.setText(R.string.btn_master_unavailable)
+            btnSimpleMaster.setBackgroundResource(R.drawable.bg_button_tv)
+            btnSimpleMaster.isEnabled = false
+            btnSimpleMaster.alpha = 0.5f
+        } else if (s.masterEnabled) {
             btnSimpleMaster.setText(R.string.btn_master_on)
             btnSimpleMaster.setBackgroundResource(R.drawable.bg_button_accent)
+            btnSimpleMaster.isEnabled = true
+            btnSimpleMaster.alpha = 1f
         } else {
             btnSimpleMaster.setText(R.string.btn_master_off)
             btnSimpleMaster.setBackgroundResource(R.drawable.bg_button_tv)
+            btnSimpleMaster.isEnabled = true
+            btnSimpleMaster.alpha = 1f
         }
 
+        val timeoutLabel = osdTimeoutLabel(s.osdTimeout)
+        val posLabel = osdPositionLabel(s.osdPosition)
+        val styleLabel = osdStyleLabel(s.osdStyle)
+
         btnSimpleOsd.setText(if (s.showFpsToast) R.string.btn_osd_on else R.string.btn_osd_off)
+        btnSimpleOsdTimeout.text = getString(R.string.osd_chip_timeout_fmt, timeoutLabel)
+        btnSimpleOsdPosition.text = getString(R.string.osd_chip_pos_fmt, posLabel)
+        btnSimpleOsdStyle.text = getString(R.string.osd_chip_style_fmt, styleLabel)
+        val osdChipsAlpha = if (s.showFpsToast) 1f else 0.45f
+        btnSimpleOsdTimeout.isEnabled = s.showFpsToast
+        btnSimpleOsdPosition.isEnabled = s.showFpsToast
+        btnSimpleOsdStyle.isEnabled = s.showFpsToast
+        btnSimpleOsdTimeout.alpha = osdChipsAlpha
+        btnSimpleOsdPosition.alpha = osdChipsAlpha
+        btnSimpleOsdStyle.alpha = osdChipsAlpha
         txtSimpleLast.text = if (s.lastDetectedFps != null) {
             val suffix = s.lastDetectedTargetFps?.let {
                 getString(R.string.simple_last_arrow_fmt, formatFps(it))
@@ -385,18 +475,55 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        if (s.masterEnabled) {
+        val fine = s.fine24pAnalysis
+        if (fine != null && fine.estimate != Fine24pEstimate.NONE) {
+            txtFine24p.visibility = View.VISIBLE
+            when (fine.estimate) {
+                Fine24pEstimate.PROBABLY_23976 -> {
+                    txtFine24p.text = getString(R.string.fine_24p_23976_fmt, fine.frameCount)
+                    txtFine24p.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+                }
+                Fine24pEstimate.PROBABLY_24000 -> {
+                    txtFine24p.text = getString(R.string.fine_24p_24000_fmt, fine.doublets22Count, fine.frameCount)
+                    txtFine24p.setTextColor(ContextCompat.getColor(this, R.color.accent_terracotta))
+                }
+                Fine24pEstimate.INSUFFICIENT_FRAMES -> {
+                    txtFine24p.text = getString(
+                        R.string.fine_24p_collecting_fmt,
+                        fine.frameCount,
+                        FpsDetector.FINE_24P_MIN_INTERVALS
+                    )
+                    txtFine24p.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+                }
+                Fine24pEstimate.NONE -> Unit
+            }
+        } else {
+            txtFine24p.visibility = View.GONE
+        }
+
+        if (s.singleModeDisplay) {
+            btnMaster.setText(R.string.btn_master_unavailable)
+            btnMaster.setBackgroundResource(R.drawable.bg_button_tv)
+            btnMaster.isEnabled = false
+            btnMaster.alpha = 0.5f
+        } else if (s.masterEnabled) {
             btnMaster.setText(R.string.btn_master_on)
             btnMaster.setBackgroundResource(R.drawable.bg_button_accent)
+            btnMaster.isEnabled = true
+            btnMaster.alpha = 1f
         } else {
             btnMaster.setText(R.string.btn_master_off)
             btnMaster.setBackgroundResource(R.drawable.bg_button_tv)
+            btnMaster.isEnabled = true
+            btnMaster.alpha = 1f
         }
 
         btnTest.setText(if (s.testRunning) R.string.btn_test_running else R.string.btn_test)
-        btnTest.isEnabled = !s.testRunning
+        btnTest.isEnabled = !s.testRunning && !s.singleModeDisplay
+        btnTest.alpha = if (s.singleModeDisplay) 0.5f else 1f
 
         txtSwitchDelay.text = "${s.switchDelaySec} s"
+        txtHandshakeDelay.text = formatSecondsHalfStep(s.handshakeDelayMs)
         txtExitDelay.text = "${s.exitDelaySec} s"
 
         if (s.lastDetectedFps != null) {
@@ -418,6 +545,15 @@ class MainActivity : AppCompatActivity() {
             btnToggleOsd.setBackgroundResource(R.drawable.bg_chip_tv)
             btnToggleOsd.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
         }
+        btnOsdTimeout.text = timeoutLabel
+        btnOsdPosition.text = posLabel
+        btnOsdStyle.text = styleLabel
+        btnOsdTimeout.isEnabled = s.showFpsToast
+        btnOsdPosition.isEnabled = s.showFpsToast
+        btnOsdStyle.isEnabled = s.showFpsToast
+        btnOsdTimeout.alpha = osdChipsAlpha
+        btnOsdPosition.alpha = osdChipsAlpha
+        btnOsdStyle.alpha = osdChipsAlpha
 
         txtAdbHint.text = when {
             s.adbState == AdbState.WAITING_AUTH -> getString(R.string.adb_hint_auth)
@@ -458,5 +594,22 @@ class MainActivity : AppCompatActivity() {
         }
         txtLogs.text = sb
         scrollLogs.post { scrollLogs.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun osdTimeoutLabel(timeout: OsdTimeout): String = when (timeout) {
+        OsdTimeout.ALWAYS -> getString(R.string.osd_timeout_always)
+        OsdTimeout.SEC_5 -> getString(R.string.osd_timeout_5s)
+        OsdTimeout.SEC_10 -> getString(R.string.osd_timeout_10s)
+        OsdTimeout.SEC_15 -> getString(R.string.osd_timeout_15s)
+    }
+
+    private fun osdPositionLabel(position: OsdPosition): String = when (position) {
+        OsdPosition.BOTTOM -> getString(R.string.osd_pos_bottom)
+        OsdPosition.TOP -> getString(R.string.osd_pos_top)
+    }
+
+    private fun osdStyleLabel(style: OsdStyle): String = when (style) {
+        OsdStyle.COMPACT -> getString(R.string.osd_style_compact)
+        OsdStyle.DETAILED -> getString(R.string.osd_style_detailed)
     }
 }

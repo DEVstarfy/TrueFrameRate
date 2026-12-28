@@ -1,6 +1,7 @@
 package com.shield.afr
 
 import com.shield.afr.core.PlaybackMonitor
+import com.shield.afr.core.ResumedActivityInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -53,5 +54,48 @@ Audio playback (lastly played comes first)
         assertEquals("com.disney.disneyplus", PlaybackMonitor.parseResumedPackage(out12))
         val out11 = "    mResumedActivity: ActivityRecord{e7b32ff u0 com.disney.disneyplus/com.bamtechmedia.dominguez.player.ui.playback.PlaybackActivity t1298}"
         assertEquals("com.disney.disneyplus", PlaybackMonitor.parseResumedPackage(out11))
+        val parsed = PlaybackMonitor.parseResumedActivity(out11)
+        assertNotNull(parsed)
+        assertEquals("com.bamtechmedia.dominguez.player.ui.playback.PlaybackActivity", parsed!!.className)
+        assertTrue(parsed.isPlaybackActivity)
+    }
+
+    @Test
+    fun guardsReopenBackAgainstExitingPlaybackOrEpisodeTransition() {
+        val session = PlaybackMonitor.selectPrimarySession(disneySample, setOf("com.disney.disneyplus"))!!
+        val playbackAct = ResumedActivityInfo(
+            "com.disney.disneyplus",
+            "com.bamtechmedia.dominguez.player.ui.playback.PlaybackActivity"
+        )
+        val detailsAct = ResumedActivityInfo(
+            "com.disney.disneyplus",
+            "com.bamtechmedia.dominguez.main.MainActivity"
+        )
+        val otherAppAct = ResumedActivityInfo("com.google.android.tvlauncher", ".MainActivity")
+
+        // Safe when inside PlaybackActivity with same stable session
+        assertTrue(
+            PlaybackMonitor.isSafeToSendBackForReopen("com.disney.disneyplus", session.sessionKey, playbackAct, session, false)
+        )
+        // Unsafe when Disney+ already exited PlaybackActivity
+        assertFalse(
+            PlaybackMonitor.isSafeToSendBackForReopen("com.disney.disneyplus", session.sessionKey, detailsAct, session, false)
+        )
+        // Unsafe when user left the app
+        assertFalse(
+            PlaybackMonitor.isSafeToSendBackForReopen("com.disney.disneyplus", session.sessionKey, otherAppAct, session, false)
+        )
+        // Unsafe during episode transition cooldown
+        assertFalse(
+            PlaybackMonitor.isSafeToSendBackForReopen("com.disney.disneyplus", session.sessionKey, playbackAct, session, true)
+        )
+        // Unsafe when sessionKey changed (auto-next episode started)
+        assertFalse(
+            PlaybackMonitor.isSafeToSendBackForReopen("com.disney.disneyplus", "com.disney.disneyplus|Other Episode", playbackAct, session, false)
+        )
+        // Unsafe when session is buffering/stopped
+        assertFalse(
+            PlaybackMonitor.isSafeToSendBackForReopen("com.disney.disneyplus", session.sessionKey, playbackAct, session.copy(state = 6), false)
+        )
     }
 }

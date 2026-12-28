@@ -15,6 +15,38 @@ data class DisplaySnapshot(
         get() = modes.firstOrNull { it.id == defaultModeId } ?: activeMode
 
     /**
+     * Number of distinct refresh rates (grouped within 0.15 Hz tolerance) available at the
+     * active/base resolution (e.g., 59.94 and 60.00 count as 1 nominal rate for AFR checks).
+     * Integrated Smart TVs (e.g., MiTV-MOOQ0, TCL P635) typically expose only 1 mode at 60 Hz.
+     */
+    val supportedRefreshRateCount: Int
+        get() {
+            if (modes.isEmpty()) return 0
+            val ref = activeMode ?: baseMode
+            val scoped = if (ref != null) {
+                modes.filter { it.width == ref.width && it.height == ref.height }
+            } else {
+                modes
+            }
+            val rates = scoped.map { it.fps }.sorted()
+            if (rates.isEmpty()) return 0
+            val distinctGroups = mutableListOf<Double>()
+            for (rate in rates) {
+                if (distinctGroups.none { abs(it - rate) <= 0.15 }) {
+                    distinctGroups.add(rate)
+                }
+            }
+            return distinctGroups.size
+        }
+
+    /**
+     * True when dumpsys display exposes modes, but only a single refresh rate is available
+     * (so HDMI refresh rate matching cannot switch).
+     */
+    val isSingleModeDisplay: Boolean
+        get() = modes.isNotEmpty() && (modes.size == 1 || supportedRefreshRateCount <= 1)
+
+    /**
      * Busca el modeId que mantiene la resolución actual y más se aproxima a [targetFps]
      * dentro de una tolerancia estricta (0.15 Hz).
      */

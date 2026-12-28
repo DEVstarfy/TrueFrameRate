@@ -2,7 +2,22 @@ package com.shield.afr.core
 
 import com.shield.afr.data.PlaybackSession
 
+data class ResumedActivityInfo(
+    val packageName: String,
+    val className: String
+) {
+    val component: String
+        get() = "$packageName/$className"
+
+    val isPlaybackActivity: Boolean
+        get() {
+            val lower = className.lowercase()
+            return lower.contains("playback") || lower.contains("playeractivity") || lower.contains(".player.")
+        }
+}
+
 object PlaybackMonitor {
+    private const val DISNEY_PACKAGE = "com.disney.disneyplus"
     private val mediaButtonRegex = Regex("""Media button session is\s+([^\s/]+)/([^\r\n]+)""")
     private val packageRegex = Regex("""^\s*package=([^\s]+)""")
     private val activeRegex = Regex("""^\s*active=(true|false)""")
@@ -10,7 +25,7 @@ object PlaybackMonitor {
     private val speedRegex = Regex("""speed=(-?[0-9]+(?:\.[0-9]+)?)""")
     private val descriptionRegex = Regex("""description=(.+)$""")
     private val resumedActivityRegex = Regex(
-        """(?:topResumedActivity|mResumedActivity|ResumedActivity)\s*[:=][^\r\n]*?\s([a-zA-Z0-9._]+)/"""
+        """(?:topResumedActivity|mResumedActivity|ResumedActivity)\s*[:=][^\r\n]*?\s([a-zA-Z0-9._]+)/([a-zA-Z0-9._$]+)"""
     )
 
     fun parseSessions(dumpsysMediaSession: String): List<PlaybackSession> {
@@ -121,7 +136,44 @@ object PlaybackMonitor {
         return sessions.firstOrNull { it.active } ?: sessions.firstOrNull()
     }
 
+    fun parseResumedActivity(dumpsysActivity: String): ResumedActivityInfo? {
+        val match = resumedActivityRegex.find(dumpsysActivity) ?: return null
+        val pkg = match.groupValues[1]
+        val rawCls = match.groupValues[2]
+        val fullCls = if (rawCls.startsWith(".")) pkg + rawCls else rawCls
+        return ResumedActivityInfo(packageName = pkg, className = fullCls)
+    }
+
     fun parseResumedPackage(dumpsysActivity: String): String? {
-        return resumedActivityRegex.find(dumpsysActivity)?.groupValues?.get(1)
+        return parseResumedActivity(dumpsysActivity)?.packageName
+    }
+
+    /**
+     * Safety guard before sending KEYCODE_BACK for Reopen strategy (especially Disney+).
+     * Prevents firing BACK if:
+     * - Foreground left the expected app
+     * - Disney+ already exited PlaybackActivity (e.g., returned to details/home/credits)
+     * - Live playback session changed or stopped playing stably (e.g., automatic episode transition)
+     */
+    fun isSafeToSendBackForReopen(
+        expectedPackage: String,
+        expectedSessionKey: String,
+        resumedActivity: ResumedActivityInfo?,
+        liveSession: PlaybackSession?,
+        inEpisodeTransitionCooldown: Boolean = false
+    ): Boolean {
+        if (inEpisodeTransitionCooldown) return false
+        if (resumedActivity != null) {
+            if (resumedActivity.packageName != expectedPackage) return false
+            if (expectedPackage == DISNEY_PACKAGE && !resumedActivity.isPlaybackActivity) {
+                return false
+            }
+        }
+        if (liveSession != null) {
+            if (liveSession.packageName != expectedPackage) return false
+            if (liveSession.sessionKey != expectedSessionKey) return false
+            if (!liveSession.isPlayingStable) return false
+        }
+        return true
     }
 }
