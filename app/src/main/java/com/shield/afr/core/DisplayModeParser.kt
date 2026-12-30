@@ -47,8 +47,8 @@ data class DisplaySnapshot(
         get() = modes.isNotEmpty() && (modes.size == 1 || supportedRefreshRateCount <= 1)
 
     /**
-     * Busca el modeId que mantiene la resolución actual y más se aproxima a [targetFps]
-     * dentro de una tolerancia estricta (0.15 Hz).
+     * Finds the mode that keeps the current resolution and is closest to [targetFps],
+     * within a strict tolerance (0.15 Hz).
      */
     fun findMode(targetFps: Double, width: Int? = null, height: Int? = null): DisplayModeInfo? {
         val ref = activeMode ?: baseMode ?: return null

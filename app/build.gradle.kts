@@ -7,17 +7,31 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.shield.afr"
+        applicationId = "io.github.trueframerate"
         minSdk = 30
         targetSdk = 30
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 1
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // The GitHub build passes the signing key in; local builds without one still work.
+    val keyFile = System.getenv("TRUEFRAMERATE_KEYSTORE")
+    signingConfigs {
+        if (keyFile != null) {
+            create("release") {
+                storeFile = file(keyFile)
+                storePassword = System.getenv("TRUEFRAMERATE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TRUEFRAMERATE_KEY_ALIAS")
+                keyPassword = System.getenv("TRUEFRAMERATE_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keyFile != null) signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -36,6 +50,11 @@ android {
     buildFeatures {
         viewBinding = false
         buildConfig = true
+    }
+
+    lint {
+        // Lint refuses to build releases for old targets, but the Shield itself runs Android 11.
+        disable += "ExpiredTargetSdkVersion"
     }
 
     testOptions {

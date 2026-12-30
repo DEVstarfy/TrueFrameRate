@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ShieldAFR"
+rootProject.name = "TrueFrameRate"
 include(":app")

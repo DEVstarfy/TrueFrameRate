@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ShieldAFR</string>
-    <string name="subtitle_simple">Ajuste automático de refresco</string>
+    <string name="app_name">TrueFrameRate</string>
+    <string name="subtitle_simple">Ajusta tu TV a cada vídeo</string>
 
     <!-- Header & modes -->
     <string name="btn_expert_mode">Modo experto</string>
@@ -13,7 +13,6 @@
     <string name="pill_adb_fmt">ADB · %1$s</string>
     <string name="pill_overlay_ready">Overlay · Listo</string>
     <string name="pill_overlay_missing">Overlay · Sin permiso</string>
-    <string name="pill_overlay_mode_fmt">Overlay · #%1$d</string>
 
     <!-- ADB States -->
     <string name="adb_disconnected">Desconectado</string>
@@ -23,21 +22,20 @@
     <string name="adb_error">Error</string>
 
     <!-- Conflict & single-mode display -->
-    <string name="conflict_banner">Aviso: mobi.bytearray.refreshrate (Accesibilidad) está activo. Desactívalo si notas cambios HDMI en conflicto.</string>
-    <string name="single_mode_banner">Esta pantalla solo expone 1 frecuencia de refresco y AFR no está disponible. El cartel informativo de FPS sigue funcionando.</string>
+    <string name="single_mode_banner">Esta pantalla solo ofrece una frecuencia, así que no hay nada que cambiar.</string>
 
     <!-- Simple mode -->
     <string name="simple_title_ready">Todo listo</string>
     <string name="simple_title_auth">Acepta el permiso en la TV</string>
     <string name="simple_title_error">No se pudo conectar</string>
-    <string name="simple_title_paused">AFR en pausa</string>
+    <string name="simple_title_paused">Cambio en pausa</string>
     <string name="simple_title_playing_fmt">%1$s reproduciendo</string>
     <string name="simple_title_app_ready_fmt">%1$s listo</string>
 
     <string name="simple_desc_ready">Tu TV se ajusta sola a la velocidad de cada película o serie.</string>
     <string name="simple_desc_auth">Pulsa \"Permitir siempre\" en el aviso de depuración USB y listo.</string>
     <string name="simple_desc_error">Comprueba que Depuración de red esté activa en los ajustes de la Shield.</string>
-    <string name="simple_desc_paused">La TV no cambiará de Hz, pero seguirá mostrando los fps de cada vídeo si el cartel está activo.</string>
+    <string name="simple_desc_paused">Tu TV se queda en su frecuencia normal.</string>
 
     <string name="label_video_now">VÍDEO ACTUAL</string>
     <string name="label_tv_now">TU TV AHORA</string>
@@ -51,19 +49,12 @@
     <string name="section_controls">CONTROL</string>
     <string name="section_delays">TEMPORIZACIÓN</string>
     <string name="section_logs">EVENTOS RECIENTES</string>
-    <string name="btn_master_on">AFR Activo</string>
-    <string name="btn_master_off">AFR Pausado</string>
-    <string name="btn_master_unavailable">AFR No disponible</string>
-    <string name="btn_osd_on">Cartel: ON</string>
-    <string name="btn_osd_off">Cartel: OFF</string>
+    <string name="btn_master_on">Cambio: Sí</string>
+    <string name="btn_master_off">Cambio: En pausa</string>
+    <string name="btn_master_unavailable">Cambio no disponible</string>
+    <string name="btn_osd_on">Etiqueta: Sí</string>
+    <string name="btn_osd_off">Etiqueta: No</string>
     <string name="osd_timeout_always">Siempre</string>
-    <string name="osd_timeout_5s">5 s</string>
-    <string name="osd_timeout_10s">10 s</string>
-    <string name="osd_timeout_15s">15 s</string>
-    <string name="osd_pos_bottom">Abajo</string>
-    <string name="osd_pos_top">Arriba</string>
-    <string name="osd_style_compact">Compacto</string>
-    <string name="osd_style_detailed">Detallado</string>
     <string name="osd_chip_timeout_fmt">Ocultar: %1$s</string>
     <string name="osd_chip_pos_fmt">Posición: %1$s</string>
     <string name="osd_chip_style_fmt">Estilo: %1$s</string>
@@ -79,19 +70,16 @@
     <string name="label_active_hdmi">Modo HDMI activo</string>
     <string name="label_session_lock">Bloqueo de sesión</string>
     <string name="lock_free">Libre</string>
-    <string name="lock_active">Bloqueado (histéresis)</string>
+    <string name="lock_active">Fijado</string>
     <string name="lock_test">Test 5 s</string>
     <string name="label_fps_measured">FPS medido</string>
     <string name="label_fps_family_fmt">familia %1$s · FPS medido</string>
     <string name="pill_method_fmt">método: %1$s</string>
-    <string name="label_switch_delay">Antes de cambiar</string>
-    <string name="label_handshake_delay">Handshake</string>
-    <string name="label_exit_delay">Al salir</string>
+    <string name="label_switch_delay">Espera extra</string>
+    <string name="label_handshake_delay">Espera en negro</string>
+    <string name="label_exit_delay">Al acabar un vídeo</string>
     <string name="label_initial_fps">FPS INICIAL</string>
     <string name="last_detection_none">Sin medición previa en esta sesión</string>
-    <string name="fine_24p_23976_fmt">Diag 24p: 23.976 probable (2-3 puro, %1$df)</string>
-    <string name="fine_24p_24000_fmt">Diag 24p: 24.000 probable (2-2 ×%1$d, %2$df)</string>
-    <string name="fine_24p_collecting_fmt">Diag 24p: analizando (%1$d/%2$df)</string>
     <string name="adb_hint_default">Sin root · Sin Accesibilidad · Cliente ADB local integrado (127.0.0.1:5555)</string>
     <string name="adb_hint_auth">Pulsa \"Permitir siempre\" en el aviso de depuración USB que aparece en pantalla.</string>
     <string name="adb_hint_error_fmt">Error ADB local: %1$s</string>
@@ -137,32 +125,75 @@
     <string name="switch_mode_reopen">Reabrir</string>
 
     <!-- Floating OSD & notifications -->
-    <string name="osd_video_fmt">Vídeo %1$s fps</string>
-    <string name="osd_tv_arrow_fmt">TV %1$s → %2$s Hz · %3$s</string>
-    <string name="osd_tv_same_fmt">TV %1$s Hz · %2$s</string>
-    <string name="osd_tv_tag_fmt">TV %1$s Hz (%2$s) · %3$s</string>
-    <string name="osd_tv_no_switch_fmt">TV %1$s Hz (sin cambio) · %2$s</string>
-    <string name="osd_tv_no_mode_fmt">TV %1$s Hz (sin modo %2$s) · %3$s</string>
-    <string name="osd_tv_fixed_fmt">TV %1$s → %2$s Hz · fijo</string>
-    <string name="osd_test_title">Test 23.976 Hz</string>
-    <string name="osd_test_detail_fmt">TV %1$s → %2$s Hz · #%3$d</string>
-    <string name="osd_video_prefix">Vídeo</string>
-    <string name="osd_tv_prefix">TV</string>
-    <string name="tag_afr_off">AFR OFF</string>
-    <string name="tag_single_mode">TV 1 modo</string>
-    <string name="tag_no_switch">sin cambio</string>
-    <string name="tag_no_mode_fmt">sin modo %1$s</string>
-    <string name="tag_fixed">fijo</string>
 
-    <string name="notif_channel_name">Servicio ShieldAFR</string>
-    <string name="notif_channel_desc">Monitor local de refresco HDMI</string>
+    <string name="notif_channel_name">TrueFrameRate</string>
+    <string name="notif_channel_desc">Detecta vídeos y ajusta la frecuencia</string>
     <string name="notif_starting">Iniciando…</string>
-    <string name="notif_paused">ShieldAFR en pausa (maestro OFF)</string>
-    <string name="notif_single_mode">Pantalla de 1 solo modo (solo cartel)</string>
-    <string name="notif_standby_fmt">En espera · %1$s</string>
-    <string name="notif_adb_fmt">ADB: %1$s</string>
-    <string name="notif_test_fmt">Test 23.976 Hz · %1$s</string>
-    <string name="notif_handshake_fmt">%1$s · %2$s Hz (handshake…)</string>
-    <string name="notif_reopened_fmt">%1$s · %2$s Hz (reabierto)</string>
-    <string name="notif_fixed_fmt">%1$s · fijo %2$s Hz</string>
+    <string name="notif_paused">Cambio en pausa</string>
+    <string name="conflict_refresh_rate">La app Refresh Rate también está activa. Desactiva su permiso de Accesibilidad para que no choquen.</string>
+    <string name="conflict_original">ShieldAFR también se está ejecutando. Desactiva su AFR y su OSD, o desinstálala.</string>
+    <string name="notif_ready">Listo</string>
+    <string name="notif_offline">Esperando la depuración de red</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="section_switching">CAMBIO</string>
+    <string name="section_badge">ETIQUETA EN PANTALLA</string>
+    <string name="set_speed">Velocidad de detección</string>
+    <string name="set_speed_desc">Elige Ligera si hay tirones</string>
+    <string name="speed_fast">Rápida</string>
+    <string name="speed_balanced">Equilibrada</string>
+    <string name="speed_light">Ligera</string>
+    <string name="set_episodes">Entre episodios</string>
+    <string name="set_episodes_desc">Inteligente evita pantallas negras. Medir siempre es más seguro.</string>
+    <string name="episodes_smart">Inteligente</string>
+    <string name="episodes_always">Medir siempre</string>
+    <string name="set_correct">Corregir durante el vídeo</string>
+    <string name="set_correct_desc">Corrige una frecuencia errónea, por ejemplo la de un anuncio</string>
+    <string name="set_remember">Recordar vídeos</string>
+    <string name="set_remember_desc">Cambia antes la próxima vez. Solo en este dispositivo y sin títulos.</string>
+    <string name="set_forget">Olvidar vídeos recordados</string>
+    <string name="set_forget_desc">Pulsa OK para vaciar la lista</string>
+    <string name="set_extra">Espera extra antes de cambiar</string>
+    <string name="set_extra_desc">Normalmente no hace falta</string>
+    <string name="set_handshake">Espera en negro</string>
+    <string name="set_handshake_desc">Para apps en Pausa o Reabrir. Súbela si el vídeo sigue antes de volver la imagen.</string>
+    <string name="set_exit">Al acabar un vídeo</string>
+    <string name="set_exit_desc">Cuánto esperar antes de volver a la frecuencia normal</string>
+    <string name="set_badge">Mostrar la etiqueta</string>
+    <string name="set_badge_desc">Un texto pequeño con la frecuencia actual</string>
+    <string name="set_when">Cuándo mostrarla</string>
+    <string name="set_when_desc">Los problemas siempre se muestran</string>
+    <string name="when_every">Cada vídeo</string>
+    <string name="when_changes">Solo cambios</string>
+    <string name="when_problems">Solo problemas</string>
+    <string name="set_style">Aspecto</string>
+    <string name="set_style_desc">Detallado añade la resolución</string>
+    <string name="style_exact">23.976 Hz</string>
+    <string name="style_rounded">24 Hz</string>
+    <string name="style_detailed">Detallado</string>
+    <string name="set_timeout">Ocultar tras</string>
+    <string name="set_timeout_desc">Siempre visible puede desgastar una pantalla OLED</string>
+    <string name="set_position">Posición</string>
+    <string name="set_position_desc">Dónde aparece en pantalla</string>
+    <string name="pos_top_left">Arriba izquierda</string>
+    <string name="pos_top_center">Arriba centro</string>
+    <string name="pos_top_right">Arriba derecha</string>
+    <string name="pos_bottom_left">Abajo izquierda</string>
+    <string name="pos_bottom_center">Abajo centro</string>
+    <string name="pos_bottom_right">Abajo derecha</string>
+    <string name="set_size">Tamaño</string>
+    <string name="set_size_desc">El tamaño del texto</string>
+    <string name="size_small">Pequeño</string>
+    <string name="size_medium">Mediano</string>
+    <string name="size_large">Grande</string>
+    <string name="set_opacity">Fondo</string>
+    <string name="set_opacity_desc">Menos es más transparente</string>
+    <string name="set_badge_delay">Esperar antes de mostrar</string>
+    <string name="set_badge_delay_desc">Úsalo si tapa el título de la app</string>
+    <string name="badge_video_is_fmt">El vídeo va a %1$s fps</string>
+    <string name="value_none">Nada</string>
+    <string name="value_on">Sí</string>
+    <string name="value_off">No</string>
+    <string name="value_seconds_fmt">%1$d s</string>
+    <string name="took_fmt"> en %1$.1f s</string>
+    <string name="about_text">TrueFrameRate es una versión modificada de ShieldAFR, de Johanst21. Software libre con licencia GPLv3, sin garantía.</string>
 </resources>

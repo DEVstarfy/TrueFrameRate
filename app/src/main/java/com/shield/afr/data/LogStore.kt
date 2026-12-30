@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 object LogStore {
-    const val TAG = "ShieldAFR"
-    private const val MAX_ENTRIES = 30
+    const val TAG = "TrueFrameRate"
+    private const val MAX_ENTRIES = 200
 
     private val entries = ArrayDeque<LogEntry>(MAX_ENTRIES)
     private val lock = Any()
@@ -24,7 +24,7 @@ object LogStore {
 
     fun init() {
         if (entries.isEmpty()) {
-            info("ShieldAFR iniciado")
+            info("TrueFrameRate started")
         }
     }
 

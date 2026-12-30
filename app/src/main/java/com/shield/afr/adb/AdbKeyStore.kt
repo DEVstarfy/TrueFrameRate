@@ -14,8 +14,8 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
 /**
- * Generación, persistencia y firma RSA-2048 compatible con adbd (Android mincrypt),
- * usando únicamente APIs estándar de Java/Android (sin BouncyCastle ni clases desktop).
+ * Creates, stores and signs with an RSA-2048 key that adbd accepts (Android mincrypt),
+ * using only standard Java and Android APIs (no BouncyCastle or desktop classes).
  */
 class AdbKeyStore(private val storageDir: File) {
     private val privateFile = File(storageDir, "adbkey.pk8")
@@ -78,22 +78,22 @@ class AdbKeyStore(private val storageDir: File) {
         const val KEY_WORDS = KEY_SIZE_BITS / 32 // 64
         const val KEY_NAME = "shield-afr@localhost"
 
-        // Prefijo ASN.1 DER DigestInfo para SHA-1 (RFC 3447)
+        // ASN.1 DER DigestInfo prefix for SHA-1 (RFC 3447)
         private val SHA1_DIGEST_INFO_PREFIX = byteArrayOf(
             0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2B, 0x0E,
             0x03, 0x02, 0x1A, 0x05, 0x00, 0x04, 0x14
         )
 
         /**
-         * Firma PKCS#1 v1.5 sobre el token SHA-1 crudo (20 bytes) enviado por adbd.
-         * Implementado con BigInteger.modPow para evitar diferencias entre proveedores JCA/Conscrypt.
+         * PKCS#1 v1.5 signature over the raw 20-byte SHA-1 token sent by adbd.
+         * Uses BigInteger.modPow to avoid differences between JCA and Conscrypt providers.
          */
         fun signSha1TokenPkcs1(privateKey: RSAPrivateKey, token: ByteArray): ByteArray {
-            require(token.size == 20) { "El token ADB debe tener 20 bytes (recibido ${token.size})" }
+            require(token.size == 20) { "The ADB token must be 20 bytes (got ${token.size})" }
             val modulusBytes = (privateKey.modulus.bitLength() + 7) / 8
             val tLen = SHA1_DIGEST_INFO_PREFIX.size + token.size
             val psLen = modulusBytes - 3 - tLen
-            require(psLen >= 8) { "Módulo RSA demasiado pequeño" }
+            require(psLen >= 8) { "RSA modulus too small" }
 
             val em = ByteArray(modulusBytes)
             em[0] = 0x00
@@ -111,8 +111,8 @@ class AdbKeyStore(private val storageDir: File) {
         }
 
         /**
-         * Serializa una RSAPublicKey al formato binario mincrypt (RSAPublicKey struct de 524 bytes)
-         * codificado en Base64 seguido del identificador de host.
+         * Writes an RSAPublicKey in the mincrypt binary format (524-byte RSAPublicKey struct),
+         * Base64-encoded and followed by the host name.
          */
         fun encodeMincryptPublicKey(publicKey: RSAPublicKey): ByteArray {
             val n = publicKey.modulus

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ShieldAFR</string>
-    <string name="subtitle_simple">Automatic refresh rate matching</string>
+    <string name="app_name">TrueFrameRate</string>
+    <string name="subtitle_simple">Matches your TV to every video</string>
 
     <!-- Header & modes -->
     <string name="btn_expert_mode">Expert mode</string>
@@ -13,7 +13,6 @@
     <string name="pill_adb_fmt">ADB · %1$s</string>
     <string name="pill_overlay_ready">Overlay · Ready</string>
     <string name="pill_overlay_missing">Overlay · No permission</string>
-    <string name="pill_overlay_mode_fmt">Overlay · #%1$d</string>
 
     <!-- ADB States -->
     <string name="adb_disconnected">Disconnected</string>
@@ -23,21 +22,20 @@
     <string name="adb_error">Error</string>
 
     <!-- Conflict & single-mode display -->
-    <string name="conflict_banner">Notice: mobi.bytearray.refreshrate (Accessibility) is active. Disable it if you see conflicting HDMI switches.</string>
-    <string name="single_mode_banner">This display only exposes 1 refresh rate, so automatic switching (AFR) is unavailable. Informational FPS OSD remains available.</string>
+    <string name="single_mode_banner">This display offers only one refresh rate, so there is nothing to switch.</string>
 
     <!-- Simple mode -->
     <string name="simple_title_ready">All set</string>
     <string name="simple_title_auth">Approve permission on TV</string>
     <string name="simple_title_error">Could not connect</string>
-    <string name="simple_title_paused">AFR paused</string>
+    <string name="simple_title_paused">Switching paused</string>
     <string name="simple_title_playing_fmt">%1$s playing</string>
     <string name="simple_title_app_ready_fmt">%1$s ready</string>
 
     <string name="simple_desc_ready">Your TV automatically matches the frame rate of every movie or show.</string>
     <string name="simple_desc_auth">Select \"Always allow\" on the USB debugging prompt to finish setup.</string>
     <string name="simple_desc_error">Make sure Network Debugging is enabled in your Shield settings.</string>
-    <string name="simple_desc_paused">Your TV will stay on its current Hz, while still showing video fps when the banner is on.</string>
+    <string name="simple_desc_paused">Your TV stays at its normal refresh rate.</string>
 
     <string name="label_video_now">CURRENT VIDEO</string>
     <string name="label_tv_now">YOUR TV NOW</string>
@@ -51,19 +49,12 @@
     <string name="section_controls">CONTROLS</string>
     <string name="section_delays">TIMING</string>
     <string name="section_logs">RECENT EVENTS</string>
-    <string name="btn_master_on">AFR Active</string>
-    <string name="btn_master_off">AFR Paused</string>
-    <string name="btn_master_unavailable">AFR Unavailable</string>
-    <string name="btn_osd_on">OSD: ON</string>
-    <string name="btn_osd_off">OSD: OFF</string>
+    <string name="btn_master_on">Switching: On</string>
+    <string name="btn_master_off">Switching: Paused</string>
+    <string name="btn_master_unavailable">Switching unavailable</string>
+    <string name="btn_osd_on">Badge: On</string>
+    <string name="btn_osd_off">Badge: Off</string>
     <string name="osd_timeout_always">Always</string>
-    <string name="osd_timeout_5s">5 s</string>
-    <string name="osd_timeout_10s">10 s</string>
-    <string name="osd_timeout_15s">15 s</string>
-    <string name="osd_pos_bottom">Bottom</string>
-    <string name="osd_pos_top">Top</string>
-    <string name="osd_style_compact">Compact</string>
-    <string name="osd_style_detailed">Detailed</string>
     <string name="osd_chip_timeout_fmt">Auto-hide: %1$s</string>
     <string name="osd_chip_pos_fmt">Position: %1$s</string>
     <string name="osd_chip_style_fmt">Style: %1$s</string>
@@ -79,19 +70,16 @@
     <string name="label_active_hdmi">Active HDMI mode</string>
     <string name="label_session_lock">Session lock</string>
     <string name="lock_free">Free</string>
-    <string name="lock_active">Locked (hysteresis)</string>
+    <string name="lock_active">Held</string>
     <string name="lock_test">Test 5 s</string>
     <string name="label_fps_measured">Measured FPS</string>
     <string name="label_fps_family_fmt">family %1$s · measured FPS</string>
     <string name="pill_method_fmt">method: %1$s</string>
-    <string name="label_switch_delay">Before switching</string>
-    <string name="label_handshake_delay">Handshake</string>
-    <string name="label_exit_delay">On exit</string>
+    <string name="label_switch_delay">Extra wait</string>
+    <string name="label_handshake_delay">Black screen wait</string>
+    <string name="label_exit_delay">After a video ends</string>
     <string name="label_initial_fps">INITIAL FPS</string>
     <string name="last_detection_none">No reading yet in this session</string>
-    <string name="fine_24p_23976_fmt">24p diag: 23.976 probable (pure 2-3, %1$df)</string>
-    <string name="fine_24p_24000_fmt">24p diag: 24.000 probable (2-2 ×%1$d, %2$df)</string>
-    <string name="fine_24p_collecting_fmt">24p diag: analyzing (%1$d/%2$df)</string>
     <string name="adb_hint_default">No root · No Accessibility · Built-in local ADB client (127.0.0.1:5555)</string>
     <string name="adb_hint_auth">Select \"Always allow\" on the USB debugging dialog shown on screen.</string>
     <string name="adb_hint_error_fmt">Local ADB error: %1$s</string>
@@ -137,32 +125,75 @@
     <string name="switch_mode_reopen">Reopen</string>
 
     <!-- Floating OSD & notifications -->
-    <string name="osd_video_fmt">Video %1$s fps</string>
-    <string name="osd_tv_arrow_fmt">TV %1$s → %2$s Hz · %3$s</string>
-    <string name="osd_tv_same_fmt">TV %1$s Hz · %2$s</string>
-    <string name="osd_tv_tag_fmt">TV %1$s Hz (%2$s) · %3$s</string>
-    <string name="osd_tv_no_switch_fmt">TV %1$s Hz (no switch) · %2$s</string>
-    <string name="osd_tv_no_mode_fmt">TV %1$s Hz (no %2$s mode) · %3$s</string>
-    <string name="osd_tv_fixed_fmt">TV %1$s → %2$s Hz · fixed</string>
-    <string name="osd_test_title">Test 23.976 Hz</string>
-    <string name="osd_test_detail_fmt">TV %1$s → %2$s Hz · #%3$d</string>
-    <string name="osd_video_prefix">Video</string>
-    <string name="osd_tv_prefix">TV</string>
-    <string name="tag_afr_off">AFR OFF</string>
-    <string name="tag_single_mode">1-mode TV</string>
-    <string name="tag_no_switch">no switch</string>
-    <string name="tag_no_mode_fmt">no %1$s mode</string>
-    <string name="tag_fixed">fixed</string>
 
-    <string name="notif_channel_name">ShieldAFR Service</string>
-    <string name="notif_channel_desc">Local HDMI refresh rate monitor</string>
+    <string name="notif_channel_name">TrueFrameRate</string>
+    <string name="notif_channel_desc">Watches for videos and matches the refresh rate</string>
     <string name="notif_starting">Starting…</string>
-    <string name="notif_paused">ShieldAFR paused (master OFF)</string>
-    <string name="notif_single_mode">Single-mode display (OSD only)</string>
-    <string name="notif_standby_fmt">Standby · %1$s</string>
-    <string name="notif_adb_fmt">ADB: %1$s</string>
-    <string name="notif_test_fmt">Test 23.976 Hz · %1$s</string>
-    <string name="notif_handshake_fmt">%1$s · %2$s Hz (handshake…)</string>
-    <string name="notif_reopened_fmt">%1$s · %2$s Hz (reopened)</string>
-    <string name="notif_fixed_fmt">%1$s · fixed %2$s Hz</string>
+    <string name="notif_paused">Switching paused</string>
+    <string name="conflict_refresh_rate">The Refresh Rate app is also on. Turn off its Accessibility permission so the two don\'t fight.</string>
+    <string name="conflict_original">ShieldAFR is also running. Turn off its AFR and OSD, or uninstall it, so the two don\'t fight.</string>
+    <string name="notif_ready">Ready</string>
+    <string name="notif_offline">Waiting for Network debugging</string>
+    <string name="settings_title">Settings</string>
+    <string name="section_switching">SWITCHING</string>
+    <string name="section_badge">ON-SCREEN BADGE</string>
+    <string name="set_speed">Detection speed</string>
+    <string name="set_speed_desc">Pick Light if menus or videos stutter</string>
+    <string name="speed_fast">Fast</string>
+    <string name="speed_balanced">Balanced</string>
+    <string name="speed_light">Light</string>
+    <string name="set_episodes">Between episodes</string>
+    <string name="set_episodes_desc">Smart avoids extra black screens. Always measure is surer.</string>
+    <string name="episodes_smart">Smart</string>
+    <string name="episodes_always">Always measure</string>
+    <string name="set_correct">Fix the rate while playing</string>
+    <string name="set_correct_desc">Corrects a wrong rate, such as one from an ad</string>
+    <string name="set_remember">Remember videos</string>
+    <string name="set_remember_desc">Switches sooner next time. Saved only on this device, without titles.</string>
+    <string name="set_forget">Forget remembered videos</string>
+    <string name="set_forget_desc">Press OK to clear the list</string>
+    <string name="set_extra">Extra wait before switching</string>
+    <string name="set_extra_desc">Usually not needed</string>
+    <string name="set_handshake">Black screen wait</string>
+    <string name="set_handshake_desc">For apps set to Pause or Reopen. Raise it if a video resumes before the picture is back.</string>
+    <string name="set_exit">After a video ends</string>
+    <string name="set_exit_desc">How long to wait before returning to the normal rate</string>
+    <string name="set_badge">Show the badge</string>
+    <string name="set_badge_desc">A small label with the current refresh rate</string>
+    <string name="set_when">When to show it</string>
+    <string name="set_when_desc">Problems always show</string>
+    <string name="when_every">Every video</string>
+    <string name="when_changes">Only changes</string>
+    <string name="when_problems">Only problems</string>
+    <string name="set_style">Look</string>
+    <string name="set_style_desc">Detailed adds the resolution</string>
+    <string name="style_exact">23.976 Hz</string>
+    <string name="style_rounded">24 Hz</string>
+    <string name="style_detailed">Detailed</string>
+    <string name="set_timeout">Hide after</string>
+    <string name="set_timeout_desc">Always on can wear an OLED screen unevenly</string>
+    <string name="set_position">Position</string>
+    <string name="set_position_desc">Where it appears on screen</string>
+    <string name="pos_top_left">Top left</string>
+    <string name="pos_top_center">Top center</string>
+    <string name="pos_top_right">Top right</string>
+    <string name="pos_bottom_left">Bottom left</string>
+    <string name="pos_bottom_center">Bottom center</string>
+    <string name="pos_bottom_right">Bottom right</string>
+    <string name="set_size">Size</string>
+    <string name="set_size_desc">How large the text is</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="set_opacity">Background</string>
+    <string name="set_opacity_desc">Lower is more see-through</string>
+    <string name="set_badge_delay">Wait before showing</string>
+    <string name="set_badge_delay_desc">Use this if it covers an app\'s own title</string>
+    <string name="badge_video_is_fmt">Video is %1$s fps</string>
+    <string name="value_none">None</string>
+    <string name="value_on">On</string>
+    <string name="value_off">Off</string>
+    <string name="value_seconds_fmt">%1$d s</string>
+    <string name="took_fmt"> in %1$.1f s</string>
+    <string name="about_text">TrueFrameRate is a modified version of ShieldAFR by Johanst21. Free software under GPLv3, without any warranty.</string>
 </resources>

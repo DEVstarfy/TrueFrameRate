@@ -235,7 +235,7 @@ class AppsActivity : AppCompatActivity() {
         val newRule = preset?.copy(displayName = app.label, enabled = enabled)
             ?: AppRule(packageName = app.packageName, displayName = app.label, enabled = enabled)
         ShieldAfrApp.instance.prefs.upsertRule(newRule)
-        LogStore.info("App añadida: ${newRule.displayName} (${newRule.packageName}, enabled=${newRule.enabled})")
+        LogStore.info("Added ${newRule.displayName}")
 
         rules.clear()
         rules.addAll(loadInstalledRules())

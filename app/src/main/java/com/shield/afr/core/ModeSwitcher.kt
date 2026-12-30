@@ -11,8 +11,8 @@ import android.view.WindowManager
 import com.shield.afr.data.LogStore
 
 /**
- * Conmutador HDMI basado en una ventana overlay invisible 1x1 con preferredDisplayModeId.
- * Se ejecuta siempre en el hilo principal.
+ * Switches the HDMI mode with an invisible 1x1 overlay window and preferredDisplayModeId.
+ * Always runs on the main thread.
  */
 class ModeSwitcher(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -29,7 +29,7 @@ class ModeSwitcher(private val context: Context) {
 
     fun applyMode(modeId: Int, reason: String = ""): Boolean {
         if (!canDrawOverlays()) {
-            LogStore.warn("Sin permiso SYSTEM_ALERT_WINDOW para cambiar al modo #$modeId")
+            LogStore.warn("No overlay permission, so the mode can't change")
             return false
         }
         mainHandler.post {
@@ -52,9 +52,9 @@ class ModeSwitcher(private val context: Context) {
                 }
                 appliedModeId = modeId
                 val suffix = if (reason.isNotBlank()) " ($reason)" else ""
-                LogStore.ok("Overlay HDMI aplicado → modo #$modeId$suffix")
+                LogStore.ok("Requested mode #$modeId$suffix")
             } catch (e: Exception) {
-                LogStore.err("Error al aplicar overlay modo #$modeId: ${e.message}")
+                LogStore.err("Couldn't request mode #$modeId: ${e.message}")
                 overlayView = null
                 appliedModeId = null
             }
@@ -71,9 +71,9 @@ class ModeSwitcher(private val context: Context) {
             try {
                 windowManager.removeViewImmediate(view)
                 val suffix = if (reason.isNotBlank()) " ($reason)" else ""
-                LogStore.info("Overlay retirado → modo base restaurado$suffix")
+                LogStore.info("Back to the TV's normal mode$suffix")
             } catch (e: Exception) {
-                LogStore.warn("Error retirando overlay: ${e.message}")
+                LogStore.warn("Couldn't remove the mode request: ${e.message}")
             } finally {
                 overlayView = null
                 appliedModeId = null
@@ -97,7 +97,7 @@ class ModeSwitcher(private val context: Context) {
             y = 0
             alpha = 0f
             preferredDisplayModeId = modeId
-            title = "ShieldAFR_ModeOverlay"
+            title = "TrueFrameRate mode"
         }
     }
 }

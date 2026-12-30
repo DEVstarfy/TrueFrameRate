@@ -1,0 +1,51 @@
+name: Build TrueFrameRate
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.TRUEFRAMERATE_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.4.1"
+
+      - name: Run the tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Build a signed app
+        if: env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TRUEFRAMERATE_KEYSTORE_BASE64 }}
+          TRUEFRAMERATE_KEYSTORE: ${{ runner.temp }}/trueframerate.jks
+          TRUEFRAMERATE_KEYSTORE_PASSWORD: ${{ secrets.TRUEFRAMERATE_KEYSTORE_PASSWORD }}
+          TRUEFRAMERATE_KEY_ALIAS: trueframerate
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$TRUEFRAMERATE_KEYSTORE"
+          gradle assembleRelease
+          rm -f "$TRUEFRAMERATE_KEYSTORE"
+
+      - name: Build a test app
+        if: env.HAS_KEY != 'true'
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrueFrameRate-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

@@ -4,18 +4,20 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 class PrefsStore(context: Context) {
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("shield_afr_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     var masterEnabled: Boolean
         get() = prefs.getBoolean(KEY_MASTER_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MASTER_ENABLED, value).apply()
 
     var switchDelaySec: Int
-        get() = prefs.getInt(KEY_SWITCH_DELAY_SEC, 2).coerceIn(1, 10)
-        set(value) = prefs.edit().putInt(KEY_SWITCH_DELAY_SEC, value.coerceIn(1, 10)).apply()
+        get() = prefs.getInt(KEY_SWITCH_DELAY_SEC, 0).coerceIn(0, 10)
+        set(value) = prefs.edit().putInt(KEY_SWITCH_DELAY_SEC, value.coerceIn(0, 10)).apply()
 
     var handshakeDelayMs: Int
         get() = prefs.getInt(KEY_HANDSHAKE_DELAY_MS, DEFAULT_HANDSHAKE_DELAY_MS)
@@ -35,26 +37,27 @@ class PrefsStore(context: Context) {
         get() = prefs.getBoolean(KEY_SHOW_FPS_TOAST, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_FPS_TOAST, value).apply()
 
-    var osdTimeout: OsdTimeout
-        get() {
-            val raw = prefs.getString(KEY_OSD_TIMEOUT, null)
-            return OsdTimeout.entries.firstOrNull { it.name == raw } ?: OsdTimeout.SEC_5
-        }
-        set(value) = prefs.edit().putString(KEY_OSD_TIMEOUT, value.name).apply()
+    var osdTimeout: OsdTimeout by enumPref("badge_timeout", OsdTimeout.SEC_3)
+    var osdPosition: OsdPosition by enumPref("badge_position", OsdPosition.TOP_LEFT)
+    var osdStyle: OsdStyle by enumPref("badge_style", OsdStyle.EXACT)
+    var osdSize: OsdSize by enumPref("badge_size", OsdSize.MEDIUM)
+    var osdOpacity: OsdOpacity by enumPref("badge_opacity", OsdOpacity.P85)
+    var osdWhen: OsdWhen by enumPref("badge_when", OsdWhen.EVERY_VIDEO)
+    var speedPreset: SpeedPreset by enumPref("speed_preset", SpeedPreset.BALANCED)
+    var episodePolicy: EpisodePolicy by enumPref("episode_policy", EpisodePolicy.SMART)
 
-    var osdPosition: OsdPosition
-        get() {
-            val raw = prefs.getString(KEY_OSD_POSITION, null)
-            return OsdPosition.entries.firstOrNull { it.name == raw } ?: OsdPosition.BOTTOM
-        }
-        set(value) = prefs.edit().putString(KEY_OSD_POSITION, value.name).apply()
+    /** Seconds the badge waits, so it doesn't cover an app's own title or rating. */
+    var osdDelaySec: Int
+        get() = prefs.getInt("badge_delay_sec", 0).coerceIn(0, 6)
+        set(value) = prefs.edit().putInt("badge_delay_sec", value.coerceIn(0, 6)).apply()
 
-    var osdStyle: OsdStyle
-        get() {
-            val raw = prefs.getString(KEY_OSD_STYLE, null)
-            return OsdStyle.entries.firstOrNull { it.name == raw } ?: OsdStyle.DETAILED
-        }
-        set(value) = prefs.edit().putString(KEY_OSD_STYLE, value.name).apply()
+    var correctWhilePlaying: Boolean
+        get() = prefs.getBoolean("correct_while_playing", true)
+        set(value) = prefs.edit().putBoolean("correct_while_playing", value).apply()
+
+    var rememberRates: Boolean
+        get() = prefs.getBoolean("remember_rates", true)
+        set(value) = prefs.edit().putBoolean("remember_rates", value).apply()
 
     var expertMode: Boolean
         get() = prefs.getBoolean(KEY_EXPERT_MODE, false)
@@ -162,7 +165,7 @@ class PrefsStore(context: Context) {
         if (raw.isNotEmpty()) {
             return SwitchMode.entries.firstOrNull { it.name == raw } ?: SwitchMode.DIRECT
         }
-        // Migración suave desde la clave anterior "pause"
+        // Older settings used a "pause" key
         return when {
             obj.getString("pkg") == "com.disney.disneyplus" -> SwitchMode.REOPEN
             obj.optBoolean("pause", false) -> SwitchMode.PAUSE
@@ -170,7 +173,19 @@ class PrefsStore(context: Context) {
         }
     }
 
+    private inline fun <reified T : Enum<T>> enumPref(key: String, default: T) =
+        object : ReadWriteProperty<Any?, T> {
+            override fun getValue(thisRef: Any?, property: KProperty<*>): T {
+                val raw = prefs.getString(key, null)
+                return enumValues<T>().firstOrNull { it.name == raw } ?: default
+            }
+
+            override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) =
+                prefs.edit().putString(key, value.name).apply()
+        }
+
     companion object {
+        const val PREFS_NAME = "trueframerate_prefs"
         const val MIN_HANDSHAKE_DELAY_MS = 1_500
         const val MAX_HANDSHAKE_DELAY_MS = 6_000
         const val HANDSHAKE_STEP_MS = 500
@@ -181,16 +196,14 @@ class PrefsStore(context: Context) {
         private const val KEY_HANDSHAKE_DELAY_MS = "handshake_delay_ms"
         private const val KEY_EXIT_DELAY_SEC = "exit_delay_sec"
         private const val KEY_SHOW_FPS_TOAST = "show_fps_toast"
-        private const val KEY_OSD_TIMEOUT = "osd_timeout"
-        private const val KEY_OSD_POSITION = "osd_position"
-        private const val KEY_OSD_STYLE = "osd_style"
         private const val KEY_EXPERT_MODE = "expert_mode"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_RULES_JSON = "app_rules_json"
 
         fun defaultRules(): List<AppRule> = listOf(
-            // Preconfiguradas ACTIVADAS (streaming sin AFR nativo fiable en Shield)
-            // Disney+: modo combinado (fijo 23.976 al abrir + reabrir si un vídeo puntual es 25/30/50 fps)
+            // On by default: these apps don't match the rate themselves on the Shield
+            // Disney+ closes its player if the rate changes mid-video, so it is set when the app
+            // opens. A video too fast for 23.976 Hz is reopened once at the normal rate.
             AppRule(
                 "com.disney.disneyplus",
                 "Disney+",
@@ -203,7 +216,7 @@ class PrefsStore(context: Context) {
             AppRule("com.wbd.stream", "Max", enabled = true),
             AppRule("com.apple.atve.androidtv.appletv", "Apple TV", enabled = true),
             AppRule("com.netflix.ninja", "Netflix", enabled = true),
-            // Excluidas por defecto (AFR nativo)
+            // Off by default: these match the rate themselves
             AppRule("org.xbmc.kodi", "Kodi", enabled = false),
             AppRule("net.kodinerds.maven.kodi21", "Kodi (Kodinerds)", enabled = false),
             AppRule("com.plexapp.android", "Plex", enabled = false),

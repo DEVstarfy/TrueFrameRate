@@ -18,8 +18,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Cliente ADB TCP/RSA minimalista para 127.0.0.1:5555.
- * Serializa comandos shell sobre una única conexión persistente para evitar condiciones de carrera.
+ * Minimal ADB client (TCP and RSA) for 127.0.0.1:5555.
+ * Runs shell commands one at a time over a single connection to avoid races.
  */
 class LocalAdbClient(
     keyDir: File,
@@ -67,13 +67,13 @@ class LocalAdbClient(
                     val ok = connectLocked()
                     if (!ok) {
                         return@withLock Result.failure<String>(
-                            IllegalStateException("ADB local no conectado (${_state.value.label})")
+                            IllegalStateException("Not connected (${_state.value.label})")
                         )
                     }
                 }
-                val s = socket ?: return@withLock Result.failure<String>(IllegalStateException("Socket nulo"))
-                val inStream = input ?: return@withLock Result.failure<String>(IllegalStateException("Input nulo"))
-                val outStream = output ?: return@withLock Result.failure<String>(IllegalStateException("Output nulo"))
+                val s = socket ?: return@withLock Result.failure<String>(IllegalStateException("No socket"))
+                val inStream = input ?: return@withLock Result.failure<String>(IllegalStateException("No input"))
+                val outStream = output ?: return@withLock Result.failure<String>(IllegalStateException("No output"))
 
                 try {
                     s.soTimeout = timeoutMs
@@ -114,14 +114,14 @@ class LocalAdbClient(
                                                 AdbProtocol.closePacket(localId, remoteId)
                                             )
                                         } catch (_: Exception) {
-                                            // Ignorar error al responder cierre
+                                            // A failed close reply does not matter
                                         }
                                     }
                                     return@withLock Result.success(buffer.toString(Charsets.UTF_8.name()))
                                 }
                             }
                             else -> {
-                                // Ignorar paquetes inesperados de otro stream
+                                // Ignore packets from another stream
                             }
                         }
                     }
@@ -129,7 +129,7 @@ class LocalAdbClient(
                     Result.failure<String>(IllegalStateException("Stream ADB finalizado"))
                 } catch (e: Exception) {
                     val msg = e.message ?: e.javaClass.simpleName
-                    LogStore.warn("Error shell ADB ('$command'): $msg")
+                    LogStore.warn("Command failed ('$command'): $msg")
                     closeLocked()
                     setState(AdbState.ERROR, msg)
                     Result.failure<String>(e)
@@ -168,7 +168,7 @@ class LocalAdbClient(
                         val banner = String(packet.payload, Charsets.UTF_8).trim('\u0000')
                         s.soTimeout = 10_000
                         setState(AdbState.CONNECTED, banner.ifBlank { "$host:$port" })
-                        LogStore.ok("ADB local conectado ($host:$port)")
+                        LogStore.ok("Connected to the Shield ($host:$port)")
                         return true
                     }
                     AdbProtocol.A_AUTH -> {
@@ -181,22 +181,22 @@ class LocalAdbClient(
                             AdbProtocol.writePacket(outStream, AdbProtocol.authSignaturePacket(sig))
                         } else if (!sentPublicKey) {
                             sentPublicKey = true
-                            // Mostrar espera prolongada mientras el usuario pulsa "Permitir siempre" en la TV
+                            // Allow a long wait while the person chooses "Always allow" on the TV
                             s.soTimeout = USER_AUTH_TIMEOUT_MS
-                            setState(AdbState.WAITING_AUTH, "Acepta 'Permitir siempre' en la TV")
-                            LogStore.warn("Esperando autorización ADB en pantalla…")
+                            setState(AdbState.WAITING_AUTH, "Choose 'Always allow' on the TV")
+                            LogStore.warn("Waiting for you to approve debugging on the TV")
                             val pubPayload = keyStore.getAdbPublicKeyPayload()
                             AdbProtocol.writePacket(
                                 outStream,
                                 AdbProtocol.authPublicKeyPacket(pubPayload)
                             )
                         } else {
-                            throw IllegalStateException("Autorización ADB rechazada por el dispositivo")
+                            throw IllegalStateException("The Shield refused debugging access")
                         }
                     }
                     else -> {
                         throw IllegalStateException(
-                            "Respuesta inesperada durante handshake ADB: ${AdbProtocol.commandName(packet.command)}"
+                            "Unexpected reply while connecting: ${AdbProtocol.commandName(packet.command)}"
                         )
                     }
                 }
@@ -212,7 +212,7 @@ class LocalAdbClient(
                 AdbState.ERROR
             }
             setState(nextState, msg)
-            LogStore.err("Fallo conexión ADB ($host:$port): $msg")
+            LogStore.err("Connection failed ($host:$port): $msg")
             false
         }
     }

@@ -1,10 +1,10 @@
 package com.shield.afr.data
 
 enum class AdbState(val label: String) {
-    DISCONNECTED("Desconectado"),
-    CONNECTING("Conectando…"),
-    WAITING_AUTH("Esperando autorización"),
-    CONNECTED("Conectado"),
+    DISCONNECTED("Disconnected"),
+    CONNECTING("Connecting…"),
+    WAITING_AUTH("Waiting for approval"),
+    CONNECTED("Connected"),
     ERROR("Error")
 }
 
@@ -12,7 +12,8 @@ enum class FpsMethod(val label: String) {
     NONE("—"),
     LATENCY("latency"),
     TIMESTATS("timestats"),
-    FIXED("fijo"),
+    REMEMBERED("remembered"),
+    FIXED("fixed"),
     TEST("test")
 }
 
@@ -56,7 +57,8 @@ data class PlaybackSession(
     val active: Boolean,
     val state: Int,
     val speed: Float,
-    val description: String
+    val description: String,
+    val positionMs: Long = 0L
 ) {
     val sessionKey: String
         get() = "$packageName|${description.ifBlank { sessionTag }}"
@@ -81,59 +83,66 @@ data class PlaybackSession(
     }
 }
 
-data class FpsSample(
-    val fps: Double,
-    val method: FpsMethod,
-    val frameCount: Int,
-    val layerName: String
-)
+enum class SwitchMode { DIRECT, PAUSE, REOPEN }
 
-enum class SwitchMode(val label: String, val shortLabel: String) {
-    DIRECT("Directo", "Directo"),
-    PAUSE("Pausa → Cambio", "Pausa"),
-    REOPEN("Atrás → Cambio → OK", "Reabrir")
-}
+enum class OsdTimeout(val durationMs: Long) {
+    SEC_2(2_000L),
+    SEC_3(3_000L),
+    SEC_5(5_000L),
+    SEC_10(10_000L),
+    ALWAYS(0L);
 
-enum class OsdTimeout(val durationMs: Long, val label: String) {
-    ALWAYS(0L, "Siempre"),
-    SEC_5(5_000L, "5 s"),
-    SEC_10(10_000L, "10 s"),
-    SEC_15(15_000L, "15 s");
-
-    fun next(): OsdTimeout {
-        val all = entries
-        return all[(ordinal + 1) % all.size]
-    }
+    fun next(): OsdTimeout = entries[(ordinal + 1) % entries.size]
 }
 
 enum class OsdPosition {
-    BOTTOM,
-    TOP;
+    TOP_LEFT, TOP_CENTER, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT;
 
-    fun next(): OsdPosition = if (this == BOTTOM) TOP else BOTTOM
+    val isTop: Boolean get() = ordinal < 3
+
+    fun next(): OsdPosition = entries[(ordinal + 1) % entries.size]
 }
 
+/** EXACT shows 23.976 Hz, ROUNDED shows 24 Hz, DETAILED adds the video rate and resolution. */
 enum class OsdStyle {
-    COMPACT,
-    DETAILED;
+    EXACT, ROUNDED, DETAILED;
 
-    fun next(): OsdStyle = if (this == COMPACT) DETAILED else COMPACT
+    fun next(): OsdStyle = entries[(ordinal + 1) % entries.size]
 }
 
-enum class Fine24pEstimate {
-    NONE,
-    INSUFFICIENT_FRAMES,
-    PROBABLY_23976,
-    PROBABLY_24000
+enum class OsdSize(val scale: Float) {
+    SMALL(0.85f), MEDIUM(1f), LARGE(1.25f);
+
+    fun next(): OsdSize = entries[(ordinal + 1) % entries.size]
 }
 
-data class Fine24pAnalysis(
-    val estimate: Fine24pEstimate,
-    val frameCount: Int,
-    val doublets22Count: Int,
-    val doublets33Count: Int,
-    val vsyncHz: Double
-)
+enum class OsdOpacity(val percent: Int) {
+    P60(60), P75(75), P85(85), P100(100);
+
+    fun next(): OsdOpacity = entries[(ordinal + 1) % entries.size]
+}
+
+/** CHANGES skips the badge when the TV was already at the right rate. */
+enum class OsdWhen {
+    EVERY_VIDEO, CHANGES, PROBLEMS;
+
+    fun next(): OsdWhen = entries[(ordinal + 1) % entries.size]
+}
+
+enum class SpeedPreset(val activeMs: Long, val lockedMs: Long, val idleMs: Long) {
+    FAST(120L, 750L, 1_500L),
+    BALANCED(250L, 1_000L, 2_000L),
+    LIGHT(600L, 2_000L, 3_000L);
+
+    fun next(): SpeedPreset = entries[(ordinal + 1) % entries.size]
+}
+
+/** SMART keeps the rate between episodes unless the next one doesn't fit. */
+enum class EpisodePolicy {
+    SMART, ALWAYS_MEASURE;
+
+    fun next(): EpisodePolicy = entries[(ordinal + 1) % entries.size]
+}
 
 data class AppRule(
     val packageName: String,
@@ -170,32 +179,26 @@ data class AfrSnapshot(
     val overlayAllowed: Boolean = false,
     val activePackage: String = "—",
     val activeAppName: String = "",
+    val playing: Boolean = false,
     val playbackState: String = "—",
     val measuredFps: Double? = null,
     val detectedFamily: FpsFamily? = null,
     val fpsMethod: FpsMethod = FpsMethod.NONE,
     val activeMode: DisplayModeInfo? = null,
-    val baseMode: DisplayModeInfo? = null,
-    val overlayAppliedModeId: Int? = null,
     val sessionLocked: Boolean = false,
     val testRunning: Boolean = false,
-    val conflictDetected: Boolean = false,
-    val switchDelaySec: Int = 2,
-    val handshakeDelayMs: Int = 2_500,
-    val exitDelaySec: Int = 3,
+    val conflict: Conflict = Conflict.NONE,
     val singleModeDisplay: Boolean = false,
-    val supportedRefreshRateCount: Int = 0,
     val lastDetectedApp: String = "",
     val lastDetectedFps: Double? = null,
     val lastDetectedMethod: FpsMethod = FpsMethod.NONE,
     val lastDetectedTargetFps: Double? = null,
-    val showFpsToast: Boolean = true,
-    val osdTimeout: OsdTimeout = OsdTimeout.SEC_5,
-    val osdPosition: OsdPosition = OsdPosition.BOTTOM,
-    val osdStyle: OsdStyle = OsdStyle.DETAILED,
-    val fine24pAnalysis: Fine24pAnalysis? = null,
-    val expertMode: Boolean = false
+    val lastDecisionMs: Long? = null,
+    /** Changes whenever a setting does, so screens redraw. */
+    val revision: Int = 0
 )
+
+enum class Conflict { NONE, REFRESH_RATE_APP, ORIGINAL_SHIELD_AFR }
 
 enum class LogLevel(val code: String) {
     INFO("INFO"),

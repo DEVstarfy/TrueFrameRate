@@ -114,6 +114,24 @@
             android:textAllCaps="false"
             android:textColor="@color/text_secondary"
             android:textSize="10.5sp" />
+
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_chip_tv"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingTop="0dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="0dp"
+            android:text="@string/settings_title"
+            android:textAllCaps="false"
+            android:textColor="@color/text_secondary"
+            android:textSize="10.5sp" />
     </LinearLayout>
 
     <!-- Conflict notice (only visible if mobi.bytearray.refreshrate is active) -->
@@ -144,7 +162,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="sans-serif"
-            android:text="@string/conflict_banner"
+            android:id="@+id/txtConflict"
+            android:text="@string/conflict_refresh_rate"
             android:textColor="@color/status_warn"
             android:textSize="11.5sp" />
     </LinearLayout>
@@ -183,7 +202,7 @@
     </LinearLayout>
 
     <!-- ============================================================ -->
-    <!-- MODO SENCILLO (default: ultra-limpio, sin tecnicismos)        -->
+    <!-- SIMPLE MODE (default) -->
     <!-- ============================================================ -->
     <LinearLayout
         android:id="@+id/layoutSimple"
@@ -362,7 +381,6 @@
                     android:paddingTop="0dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="0dp"
-                    android:text="Auto-hide: 5 s"
                     android:textAllCaps="false"
                     android:textColor="@color/text_secondary"
                     android:textSize="10.5sp" />
@@ -380,7 +398,6 @@
                     android:paddingTop="0dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="0dp"
-                    android:text="Position: Bottom"
                     android:textAllCaps="false"
                     android:textColor="@color/text_secondary"
                     android:textSize="10.5sp" />
@@ -398,7 +415,6 @@
                     android:paddingTop="0dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="0dp"
-                    android:text="Style: Detailed"
                     android:textAllCaps="false"
                     android:textColor="@color/text_secondary"
                     android:textSize="10.5sp" />
@@ -420,7 +436,7 @@
     </LinearLayout>
 
     <!-- ============================================================ -->
-    <!-- MODO EXPERTO (telemetría completa, retrasos y logs)          -->
+    <!-- EXPERT MODE (live details, timing and log) -->
     <!-- ============================================================ -->
     <LinearLayout
         android:id="@+id/layoutExpert"
@@ -468,7 +484,7 @@
                         android:paddingTop="3dp"
                         android:paddingEnd="9dp"
                         android:paddingBottom="3dp"
-                        android:text="método: —"
+                        android:text=""
                         android:textColor="@color/text_secondary"
                         android:textSize="10sp" />
                 </LinearLayout>
@@ -592,18 +608,6 @@
                             android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/txtFine24p"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:ellipsize="end"
-                    android:fontFamily="monospace"
-                    android:maxLines="1"
-                    android:textColor="@color/text_muted"
-                    android:textSize="10.5sp"
-                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- Controls row -->

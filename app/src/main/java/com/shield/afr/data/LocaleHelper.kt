@@ -41,7 +41,7 @@ object LocaleHelper {
     }
 
     private fun readSavedLanguage(context: Context): String {
-        val prefs = context.getSharedPreferences("shield_afr_prefs", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(PrefsStore.PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getString("app_language", LANG_SYSTEM) ?: LANG_SYSTEM
     }
 

@@ -22,6 +22,7 @@ object PlaybackMonitor {
     private val packageRegex = Regex("""^\s*package=([^\s]+)""")
     private val activeRegex = Regex("""^\s*active=(true|false)""")
     private val playbackStateRegex = Regex("""state=(\d+)""")
+    private val positionRegex = Regex("""[{ ]position=(-?\d+)""")
     private val speedRegex = Regex("""speed=(-?[0-9]+(?:\.[0-9]+)?)""")
     private val descriptionRegex = Regex("""description=(.+)$""")
     private val resumedActivityRegex = Regex(
@@ -39,6 +40,7 @@ object PlaybackMonitor {
         var currentState = 0
         var currentSpeed = 0f
         var currentDesc = ""
+        var currentPosition = 0L
 
         fun flushCurrent() {
             val pkg = currentPkg
@@ -50,7 +52,8 @@ object PlaybackMonitor {
                         active = currentActive,
                         state = currentState,
                         speed = currentSpeed,
-                        description = currentDesc
+                        description = currentDesc,
+                        positionMs = currentPosition
                     )
                 )
             }
@@ -60,6 +63,7 @@ object PlaybackMonitor {
             currentState = 0
             currentSpeed = 0f
             currentDesc = ""
+            currentPosition = 0L
         }
 
         for (rawLine in lines) {
@@ -70,13 +74,13 @@ object PlaybackMonitor {
             }
             if (!inStack) continue
 
-            // Fin de la sección Sessions Stack
+            // End of the Sessions Stack section
             if (line.isNotEmpty() && !line.startsWith(" ")) {
                 flushCurrent()
                 break
             }
 
-            // Cabecera de nueva sesión (4 espacios, no 6+)
+            // Header of a new session (4 spaces, not 6 or more)
             if (line.startsWith("    ") && !line.startsWith("      ")) {
                 flushCurrent()
                 currentTag = line.trim()
@@ -88,6 +92,9 @@ object PlaybackMonitor {
             if (line.contains("PlaybackState")) {
                 playbackStateRegex.find(line)?.let {
                     currentState = it.groupValues[1].toIntOrNull() ?: 0
+                }
+                positionRegex.find(line)?.let {
+                    currentPosition = it.groupValues[1].toLongOrNull() ?: 0L
                 }
                 speedRegex.find(line)?.let {
                     currentSpeed = it.groupValues[1].toFloatOrNull() ?: 0f
@@ -108,8 +115,8 @@ object PlaybackMonitor {
     }
 
     /**
-     * Selecciona la sesión más relevante: prioriza la sesión con reproducción activa estable
-     * en la lista blanca; si no, la sesión de botones multimedia o la primera activa.
+     * Picks the most relevant session: one that is playing steadily in an enabled app,
+     * otherwise the media button session or the first active one.
      */
     fun selectPrimarySession(
         dumpsysMediaSession: String,
@@ -120,19 +127,19 @@ object PlaybackMonitor {
 
         val mediaButtonPkg = mediaButtonRegex.find(dumpsysMediaSession)?.groupValues?.get(1)?.trim()
 
-        // 1. Sesión whitelisted reproduciendo estable (state=3, speed ~1.0)
+        // 1. Enabled app, playing steadily (state=3, speed about 1.0)
         sessions.firstOrNull { it.packageName in enabledPackages && it.isPlayingStable }?.let {
             return it
         }
-        // 2. Sesión whitelisted activa aunque esté en pausa/buffering (para histéresis)
+        // 2. Enabled app, active even if paused or buffering
         sessions.firstOrNull { it.packageName in enabledPackages && it.active }?.let {
             return it
         }
-        // 3. Sesión de botones multimedia si existe
+        // 3. The media button session, if any
         if (mediaButtonPkg != null) {
             sessions.firstOrNull { it.packageName == mediaButtonPkg }?.let { return it }
         }
-        // 4. Primera sesión activa
+        // 4. The first active session
         return sessions.firstOrNull { it.active } ?: sessions.firstOrNull()
     }
 

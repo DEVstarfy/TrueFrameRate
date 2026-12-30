@@ -87,17 +87,17 @@ object AdbProtocol {
 
         if (magic != (command xor -1)) {
             throw IllegalStateException(
-                "Cabecera ADB inválida: cmd=0x${command.toUInt().toString(16)}, magic=0x${magic.toUInt().toString(16)}"
+                "Invalid ADB header: cmd=0x${command.toUInt().toString(16)}, magic=0x${magic.toUInt().toString(16)}"
             )
         }
         if (dataLength < 0 || dataLength > MAX_PAYLOAD_GUARD) {
-            throw IllegalStateException("Longitud de payload ADB fuera de rango: $dataLength")
+            throw IllegalStateException("ADB payload length out of range: $dataLength")
         }
 
         val payload = if (dataLength > 0) readFully(input, dataLength) else ByteArray(0)
-        // Nota: algunas versiones nuevas de adbd usan skip-checksum (0); si no es 0 lo validamos
+        // Newer adbd versions skip the checksum (0). Check it only when it is set.
         if (dataChecksum != 0 && checksum(payload) != dataChecksum) {
-            throw IllegalStateException("Checksum ADB inválido")
+            throw IllegalStateException("Invalid ADB checksum")
         }
         return AdbPacket(command, arg0, arg1, payload)
     }
@@ -144,7 +144,7 @@ object AdbProtocol {
         while (offset < size) {
             val read = input.read(buffer, offset, size - offset)
             if (read < 0) {
-                throw EOFException("Conexión ADB cerrada inesperadamente ($offset/$size bytes)")
+                throw EOFException("ADB connection closed unexpectedly ($offset/$size bytes)")
             }
             offset += read
         }
