@@ -72,5 +72,11 @@ jobs:
         run: |
           mv "$(find apk -name '*.apk' | head -n 1)" TrueFrameRate.apk
           sha256sum TrueFrameRate.apk | tee TrueFrameRate.apk.sha256
-          gh release create "$GITHUB_REF_NAME" TrueFrameRate.apk TrueFrameRate.apk.sha256 \
-            --title "TrueFrameRate $GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md --verify-tag
+          title="TrueFrameRate $GITHUB_REF_NAME"
+          # The release already exists when the tag was made on GitHub's release page.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$title" --notes-file RELEASE_NOTES.md --verify-tag
+          fi
+          gh release upload "$GITHUB_REF_NAME" TrueFrameRate.apk TrueFrameRate.apk.sha256 --clobber
